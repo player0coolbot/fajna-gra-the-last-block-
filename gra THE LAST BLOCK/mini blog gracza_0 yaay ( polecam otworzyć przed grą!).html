@@ -1,0 +1,3017 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notatnik z The Last Block — Blog Player_0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & DYNAMIC PHASE THEMES (Faza 1 -> Faza 4 Horror Corruption)
+       ========================================================================= */
+    :root {
+      --bg-page: #f4efe3;
+      --bg-card: #fffdf7;
+      --bg-card-alt: #f6f1e4;
+      --bg-header: #355e3b;
+      --bg-header-accent: #4c7c44;
+      --text-main: #222923;
+      --text-muted: #5d695f;
+      --border-color: #d8d0bc;
+      --accent: #3b6e3c;
+      --user-bubble: #346337;
+      --user-bubble-text: #ffffff;
+      --bot-bubble: #f1ede2;
+      --bot-bubble-text: #202621;
+      --shadow-card: 0 4px 18px rgba(34, 41, 35, 0.06);
+    }
+
+    body.phase-2 {
+      --bg-page: #dfe4e8;
+      --bg-card: #edf0f2;
+      --bg-card-alt: #e1e6ea;
+      --bg-header: #263936;
+      --bg-header-accent: #354c4e;
+      --text-main: #1b2226;
+      --text-muted: #515e64;
+      --border-color: #bcc5cc;
+      --accent: #2e524a;
+      --user-bubble: #2b4a42;
+      --user-bubble-text: #f5faf9;
+      --bot-bubble: #e3e8ec;
+      --bot-bubble-text: #1a2124;
+    }
+
+    body.phase-3 {
+      --bg-page: #0b0c11;
+      --bg-card: #12141c;
+      --bg-card-alt: #181b25;
+      --bg-header: #160a0f;
+      --bg-header-accent: #270f19;
+      --text-main: #dfe4ee;
+      --text-muted: #8b94a8;
+      --border-color: #32212d;
+      --accent: #c42838;
+      --user-bubble: #273142;
+      --user-bubble-text: #f0f4fa;
+      --bot-bubble: #1d1218;
+      --bot-bubble-text: #f5d8de;
+      --shadow-card: 0 10px 34px rgba(0, 0, 0, 0.65);
+    }
+
+    body.phase-4 {
+      --bg-page: #050408;
+      --bg-card: #0d0912;
+      --bg-card-alt: #150e1d;
+      --bg-header: #13050c;
+      --bg-header-accent: #220817;
+      --text-main: #eae0ee;
+      --text-muted: #9880a2;
+      --border-color: #421c30;
+      --accent: #e52542;
+      --user-bubble: #231d30;
+      --user-bubble-text: #f4ecf9;
+      --bot-bubble: #1d0b15;
+      --bot-bubble-text: #ffd9e1;
+      --shadow-card: 0 10px 38px rgba(185, 16, 48, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: background-color 1.4s ease, color 1.2s ease;
+      overflow-x: hidden;
+    }
+
+    .font-pixel {
+      font-family: 'Silkscreen', monospace;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 128, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(128, 128, 128, 0.55);
+    }
+
+    /* Theme-aware cards */
+    .blog-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-card);
+      transition: background-color 1.2s ease, border-color 1.2s ease;
+    }
+
+    .blog-card-alt {
+      background-color: var(--bg-card-alt);
+      border: 1px solid var(--border-color);
+      transition: background-color 1.2s ease, border-color 1.2s ease;
+    }
+
+    .blog-header {
+      background: linear-gradient(135deg, var(--bg-header) 0%, var(--bg-header-accent) 100%);
+      border-bottom: 3px solid rgba(0, 0, 0, 0.28);
+      transition: background 1.4s ease;
+    }
+
+    .text-muted-theme {
+      color: var(--text-muted);
+    }
+
+    .pixel-grid-bg {
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    /* =========================================================================
+       CRT SCANLINES, VIGNETTE, DREAD PULSE & NULL MISSING-TEXTURE OVERLAYS
+       ========================================================================= */
+    #scanlineOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.24) 0px,
+        rgba(0, 0, 0, 0.24) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      transition: opacity 1.5s ease;
+    }
+
+    body.phase-2 #scanlineOverlay { opacity: 0.1; }
+    body.phase-3 #scanlineOverlay { opacity: 0.36; }
+    body.phase-4 #scanlineOverlay { opacity: 0.52; }
+
+    #vignetteOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 39;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.85) 100%);
+      transition: opacity 1.5s ease;
+    }
+
+    body.phase-2 #vignetteOverlay { opacity: 0.24; }
+    body.phase-3 #vignetteOverlay { opacity: 0.7; }
+    body.phase-4 #vignetteOverlay { opacity: 0.88; }
+
+    /* Crimson heartbeat dread pulse (inspired by THE LAST BLOCK's #dreadPulse) */
+    #dreadPulseOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 41;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 38%, rgba(56, 0, 12, 0.78) 100%);
+      transition: opacity 0.35s ease;
+    }
+
+    #glitchFlash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      opacity: 0;
+      background:
+        repeating-linear-gradient(0deg, rgba(255, 28, 60, 0.16) 0 2px, transparent 2px 6px),
+        radial-gradient(circle, rgba(255, 30, 60, 0.26), rgba(0, 0, 0, 0.78));
+      mix-blend-mode: screen;
+    }
+
+    /* Null_Mesh Missing-Texture Checkerboard Glitch Overlay */
+    #nullGlitchOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 46;
+      opacity: 0;
+      background-image: conic-gradient(
+        #ff00ff 90deg,
+        #09050b 90deg 180deg,
+        #ff00ff 180deg 270deg,
+        #09050b 270deg
+      );
+      background-size: 32px 32px;
+      mix-blend-mode: difference;
+      transition: opacity 0.08s linear;
+    }
+
+    .null-checker-badge {
+      background-image: conic-gradient(
+        #ff00ff 90deg,
+        #0b070e 90deg 180deg,
+        #ff00ff 180deg 270deg,
+        #0b070e 270deg
+      );
+      background-size: 10px 10px;
+    }
+
+    @keyframes shakeLight {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-2px, 1px); }
+      50% { transform: translate(2px, -1px); }
+      75% { transform: translate(-1px, -2px); }
+    }
+
+    @keyframes shakeHard {
+      0% { transform: translate(0, 0) skewX(0deg); }
+      15% { transform: translate(-7px, 4px) skewX(-2deg); }
+      30% { transform: translate(8px, -5px) skewX(2deg); }
+      45% { transform: translate(-6px, -3px) skewX(-1deg); }
+      60% { transform: translate(6px, 5px) skewX(1.5deg); }
+      75% { transform: translate(-4px, 2px) skewX(-1deg); }
+      100% { transform: translate(0, 0) skewX(0deg); }
+    }
+
+    .shaking-light { animation: shakeLight 0.24s linear; }
+    .shaking-hard { animation: shakeHard 0.17s linear infinite; }
+
+    .chromatic-text {
+      text-shadow: -2px 0 rgba(255, 32, 64, 0.88), 2px 0 rgba(70, 232, 245, 0.88);
+    }
+
+    @keyframes glitchSkew {
+      0%, 92%, 100% { transform: translate(0, 0) skew(0deg); }
+      94% { transform: translate(-3px, 1px) skew(-4deg); }
+      96% { transform: translate(3px, -1px) skew(3deg); }
+      98% { transform: translate(-1px, 0) skew(-2deg); }
+    }
+
+    body.phase-3 .glitch-ambient,
+    body.phase-4 .glitch-ambient {
+      animation: glitchSkew 4s infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .cursor-blink {
+      display: inline-block;
+      width: 0.6ch;
+      height: 1.05em;
+      background: currentColor;
+      vertical-align: text-bottom;
+      margin-left: 3px;
+      animation: blinkCursor 0.85s infinite;
+    }
+
+    /* Corrupted red notes inside blog posts */
+    .whisper-note {
+      border-left: 3px solid #c92a3e;
+      background: rgba(185, 28, 52, 0.08);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: #b82336;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    body.phase-3 .whisper-note,
+    body.phase-4 .whisper-note {
+      background: rgba(224, 40, 64, 0.15);
+      color: #ff6e84;
+      border-left-color: #ff3b5c;
+    }
+
+    .corrupt-edit {
+      color: #ff4764;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    /* Chat Bubbles */
+    .bubble-user {
+      background-color: var(--user-bubble);
+      color: var(--user-bubble-text);
+      border-radius: 1rem 1rem 0.25rem 1rem;
+    }
+
+    .bubble-bot {
+      background-color: var(--bot-bubble);
+      color: var(--bot-bubble-text);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem 1rem 1rem 0.25rem;
+    }
+
+    .bubble-sys {
+      background-color: rgba(18, 22, 30, 0.88);
+      color: #f5d76e;
+      border: 1px solid rgba(245, 215, 110, 0.35);
+      font-family: 'JetBrains Mono', monospace;
+      font-style: italic;
+      font-size: 0.75rem;
+      border-radius: 0.6rem;
+    }
+
+    .bubble-silent {
+      background-color: #08080b;
+      color: #e6e2e4;
+      border: 1px solid #3a1219;
+      border-left: 3px solid #a61d2b;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.04em;
+      border-radius: 0.5rem;
+      box-shadow: 0 0 16px rgba(0, 0, 0, 0.75);
+    }
+
+    .bubble-null {
+      background-color: #13061a;
+      color: #f4a4ff;
+      border: 1px solid #ff00ff;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      border-radius: 0.5rem;
+      box-shadow: 0 0 18px rgba(255, 0, 255, 0.3);
+      text-shadow: -1px 0 #ff00ff, 1px 0 #7be3ff;
+    }
+
+    .bubble-haywire {
+      background-color: #240810;
+      color: #ff4d6a;
+      border: 1px solid #ff2a4d;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      border-radius: 0.6rem;
+      box-shadow: 0 0 18px rgba(255, 32, 64, 0.35);
+      text-shadow: -1px 0 #ff1e42, 1px 0 #4ce8f0;
+    }
+
+    /* Full-Screen Climax Blackout Overlay */
+    #climaxOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: #000000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 1.5rem;
+      overflow: hidden;
+      user-select: none;
+      cursor: none;
+    }
+
+    #climaxOverlay.active {
+      display: flex;
+    }
+
+    #staticCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    /* Typing dots */
+    @keyframes dotPulse {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+      display: inline-block;
+      animation: dotPulse 1.2s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    /* Unlocked Secret Post pulse */
+    @keyframes unlockGlow {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(214, 108, 255, 0.45), 0 0 24px rgba(190, 56, 255, 0.2); }
+      50% { box-shadow: 0 0 0 2px rgba(255, 58, 92, 0.78), 0 0 34px rgba(255, 40, 80, 0.34); }
+    }
+    .unlocked-post-glow {
+      animation: unlockGlow 2.8s infinite ease-in-out;
+      border-color: #a855f7 !important;
+    }
+
+    @keyframes crimsonGlow {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(235, 38, 68, 0.55), 0 0 24px rgba(185, 16, 48, 0.28); }
+      50% { box-shadow: 0 0 0 2px rgba(255, 0, 255, 0.62), 0 0 32px rgba(255, 24, 68, 0.42); }
+    }
+    .unlocked-post6-glow {
+      animation: crimsonGlow 2.4s infinite ease-in-out;
+      border-color: #e52542 !important;
+    }
+
+    /* Custom Toast Notification */
+    #toastContainer {
+      position: fixed;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      width: min(92vw, 460px);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-item {
+      animation: toastIn 0.25s ease forwards;
+    }
+
+    /* In-Page Artifact Inspector Modal */
+    #artifactModal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: rgba(5, 7, 11, 0.78);
+      backdrop-filter: blur(4px);
+    }
+    #artifactModal.open {
+      display: flex;
+    }
+  </style>
+</head>
+<body class="phase-1">
+  <!-- Atmospheric Horror Overlays -->
+  <div id="vignetteOverlay" aria-hidden="true"></div>
+  <div id="scanlineOverlay" aria-hidden="true"></div>
+  <div id="dreadPulseOverlay" aria-hidden="true"></div>
+  <div id="glitchFlash" aria-hidden="true"></div>
+  <div id="nullGlitchOverlay" aria-hidden="true"></div>
+
+  <!-- Toast notifications (never uses alert/confirm) -->
+  <div id="toastContainer" aria-live="polite"></div>
+
+  <!-- =========================================================================
+       IN-PAGE ARTIFACT INSPECTOR MODAL (Książka / Receptura / Log Weryfikacji)
+       ========================================================================= -->
+  <div id="artifactModal" role="dialog" aria-modal="true" aria-labelledby="artifactModalTitle">
+    <div id="artifactModalCard" class="w-full max-w-lg rounded-2xl p-5 sm:p-6 shadow-2xl border bg-[#1b1713] border-[#6b583e] text-[#f2e8d2]">
+      <div class="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-white/15">
+        <div>
+          <div id="artifactModalTag" class="text-[11px] font-mono-tech uppercase tracking-widest text-amber-300/80">
+            PRZEDMIOT Z EKWIPUNKU PLAYER_0
+          </div>
+          <h3 id="artifactModalTitle" class="text-lg font-extrabold mt-0.5">Książka</h3>
+        </div>
+        <button
+          id="btnCloseArtifactModal"
+          type="button"
+          class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-mono-tech font-bold transition cursor-pointer"
+        >
+          Zamknij ✕
+        </button>
+      </div>
+      <div id="artifactModalBody" class="space-y-3 text-sm leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MAIN APP WRAPPER
+       ========================================================================= -->
+  <div id="appRoot" class="min-h-screen flex flex-col">
+
+    <!-- TOP RETRO BLOG HEADER -->
+    <header class="blog-header pixel-grid-bg text-white sticky top-0 z-30 shadow-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <!-- Brand / Blog Title -->
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Voxel Grass / Corrupted Block SVG -->
+          <div id="headerIconBox" class="w-10 h-10 rounded-xl bg-black/25 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+            <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="0" y="0" width="16" height="5" fill="#63b54c" id="iconGrassTop" />
+              <rect x="0" y="5" width="3" height="2" fill="#4f943c" />
+              <rect x="6" y="5" width="4" height="2" fill="#4f943c" />
+              <rect x="13" y="5" width="3" height="1" fill="#4f943c" />
+              <rect x="0" y="5" width="16" height="11" fill="#7c5638" id="iconDirtBody" />
+              <rect x="2" y="8" width="2" height="2" fill="#5e3f27" />
+              <rect x="10" y="10" width="3" height="2" fill="#5e3f27" />
+              <rect x="5" y="12" width="2" height="2" fill="#966c49" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 id="blogMainTitle" class="font-pixel text-xs sm:text-sm md:text-base tracking-wide truncate glitch-ambient">
+              Notatnik z The Last Block — Blog Player_0
+            </h1>
+            <p id="blogSubtitle" class="text-[11px] sm:text-xs text-white/80 truncate">
+              Osobisty pamiętnik z gry THE LAST BLOCK • COOL BRICK STUDIO
+            </p>
+          </div>
+        </div>
+
+        <!-- Header Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="btnAudioToggle"
+            type="button"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/25 hover:bg-black/40 border border-white/20 text-xs font-semibold transition cursor-pointer"
+            title="Włącz lub wycisz efekty dźwiękowe"
+          >
+            <span id="audioIcon">🔊</span>
+            <span class="hidden sm:inline" id="audioLabel">Dźwięk: WŁ</span>
+          </button>
+
+          <button
+            id="btnHeaderReset"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-black/20 hover:bg-black/40 border border-white/15 text-xs font-mono-tech text-white/90 transition cursor-pointer"
+            title="Zresetuj sesję bloga i czatu"
+          >
+            ↻ <span class="hidden md:inline">Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Tab Switcher (Visible below lg breakpoint) -->
+      <div class="lg:hidden border-t border-white/15 bg-black/20 px-4 py-2">
+        <div class="grid grid-cols-2 gap-2 max-w-md mx-auto">
+          <button
+            id="mobileTabBlog"
+            type="button"
+            class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-white text-slate-900 shadow transition"
+          >
+            <span>📖</span>
+            <span>Blog Player_0</span>
+            <span id="mobileBlogBadge" class="hidden w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+          </button>
+          <button
+            id="mobileTabChat"
+            type="button"
+            class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-white/15 text-white hover:bg-white/25 transition"
+          >
+            <span>🤖</span>
+            <span id="mobileChatTabLabel">Czat z Bot_0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =========================================================================
+         MAIN TWO-COLUMN WORKSPACE (Blog on Left, Interactive AI Chat on Right)
+         ========================================================================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 lg:py-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- =====================================================================
+             LEFT COLUMN: PLAYER_0 STATUS, ARTIFACT BELT & 6 BLOG POSTS
+             ===================================================================== -->
+        <section id="blogPanel" class="lg:col-span-7 space-y-5">
+
+          <!-- Author Status & Metadata Panel -->
+          <div class="blog-card rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+              <!-- Procedural Pixel Avatar (mutates across phases) -->
+              <div class="relative shrink-0 self-start sm:self-center">
+                <div id="avatarFrame" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 border-emerald-700/40 bg-emerald-950/10 flex items-center justify-center shadow-inner transition-all duration-1000">
+                  <svg id="playerAvatarSvg" width="64" height="64" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-label="Awatar Player_0">
+                    <rect id="avBg" x="0" y="0" width="16" height="16" fill="#89c4f4" />
+                    <rect id="avHair" x="3" y="2" width="10" height="3" fill="#4a3121" />
+                    <rect x="3" y="5" width="1" height="2" fill="#4a3121" />
+                    <rect x="12" y="5" width="1" height="2" fill="#4a3121" />
+                    <rect id="avFace" x="4" y="5" width="8" height="6" fill="#e6b894" />
+                    <rect id="avEyeL" x="5" y="7" width="2" height="1" fill="#23303d" />
+                    <rect id="avEyeR" x="9" y="7" width="2" height="1" fill="#23303d" />
+                    <rect id="avMouth" x="6" y="9" width="4" height="1" fill="#8a5a44" />
+                    <rect id="avShirt" x="3" y="11" width="10" height="5" fill="#3b6e3c" />
+                    <rect x="6" y="11" width="4" height="2" fill="#2b522c" />
+                  </svg>
+                </div>
+                <span
+                  id="statusDot"
+                  class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white bg-amber-500 shadow"
+                ></span>
+              </div>
+
+              <!-- Profile Details -->
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 id="profileName" class="text-lg font-extrabold tracking-tight">Player_0</h2>
+                  <span id="profileBadge" class="text-[11px] font-mono-tech px-2.5 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 font-semibold">
+                    Retro Blog • Sandbox Survival
+                  </span>
+                </div>
+                <p id="profileBio" class="text-xs sm:text-sm text-muted-theme mt-1 leading-relaxed">
+                  Cześć! Prowadzę tu luźny notatnik z gry voxelowej <strong>THE LAST BLOCK</strong>. Po prawej wrzuciłem moje małe autorskie AI (<strong>Bot_0</strong>) — śmiało testujcie, jak mnie nie ma!
+                </p>
+                <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs font-mono-tech text-muted-theme">
+                  <span id="onlineStatusText" class="flex items-center gap-1.5 font-semibold text-amber-700">● Ostatnio widziany: dawno temu</span>
+                  <span id="visitorCounter">👁 Odwiedziny: 000412</span>
+                  <span id="dayCounterMeta">📅 Ostatni wpis: Dzień 12</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Saved World Landmarks Strip (STRICTLY ZERO COORDINATES) -->
+            <div class="mt-4 pt-3 border-t border-black/10 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono-tech">
+              <div class="blog-card-alt rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                <span class="text-muted-theme">🏠 Stara chata:</span>
+                <span id="landmarkHouseVal" class="font-bold">między sosnami</span>
+              </div>
+              <div class="blog-card-alt rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                <span class="text-muted-theme">⛏ Kopalnia:</span>
+                <span id="landmarkMineVal" class="font-bold">głęboko na zachodzie</span>
+              </div>
+              <button
+                id="btnCompassCycle"
+                type="button"
+                class="blog-card-alt rounded-xl px-3 py-2 flex items-center justify-between gap-2 hover:brightness-95 transition cursor-pointer text-left"
+                title="Kliknij, aby przełączyć cel kompasu (jak klawisz K w grze)"
+              >
+                <span id="coordSecretLabel" class="text-muted-theme">🧭 Kompas [K]:</span>
+                <span id="coordSecretVal" class="font-bold truncate">prowadzi w las</span>
+              </button>
+            </div>
+
+            <!-- Interactive Player_0 Inventory Artifacts Strip -->
+            <div class="mt-3 pt-3 border-t border-black/10">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-mono-tech uppercase tracking-wider text-muted-theme font-semibold">
+                  🎒 Przypięte notatki i przedmioty Player_0
+                </span>
+                <span id="archiveSyncBadge" class="text-[11px] font-mono-tech text-muted-theme">
+                  Odszyfrowane wpisy: 4/6
+                </span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button
+                  id="btnInspectBook"
+                  type="button"
+                  class="blog-card-alt rounded-xl px-2.5 py-2 flex items-center gap-2 text-left hover:brightness-95 transition cursor-pointer"
+                >
+                  <span class="w-7 h-7 rounded-lg bg-red-900/20 border border-red-800/30 flex items-center justify-center text-sm shrink-0">📕</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Czerwona Książka</div>
+                    <div class="text-[10px] font-mono-tech text-muted-theme truncate">z plecaka</div>
+                  </div>
+                </button>
+
+                <button
+                  id="btnInspectRecipes"
+                  type="button"
+                  class="blog-card-alt rounded-xl px-2.5 py-2 flex items-center gap-2 text-left hover:brightness-95 transition cursor-pointer"
+                >
+                  <span class="w-7 h-7 rounded-lg bg-cyan-900/20 border border-cyan-600/30 flex items-center justify-center text-sm shrink-0">🔑</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Szkic Craftingu</div>
+                    <div class="text-[10px] font-mono-tech text-muted-theme truncate">Piec • Klucz</div>
+                  </div>
+                </button>
+
+                <button
+                  id="btnInspectSurvey"
+                  type="button"
+                  class="blog-card-alt rounded-xl px-2.5 py-2 flex items-center gap-2 text-left hover:brightness-95 transition cursor-pointer"
+                >
+                  <span class="w-7 h-7 rounded-lg bg-amber-900/20 border border-amber-600/30 flex items-center justify-center text-sm shrink-0">📼</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Sesja #00</div>
+                    <div class="text-[10px] font-mono-tech text-muted-theme truncate">COOL BRICK</div>
+                  </div>
+                </button>
+
+                <button
+                  id="btnInspectGuide"
+                  type="button"
+                  class="blog-card-alt rounded-xl px-2.5 py-2 flex items-center gap-2 text-left hover:brightness-95 transition cursor-pointer"
+                >
+                  <span id="artifactGuideIcon" class="w-7 h-7 rounded-lg bg-purple-900/20 border border-purple-500/30 flex items-center justify-center text-sm shrink-0">🌀</span>
+                  <div class="min-w-0">
+                    <div id="artifactGuideTitle" class="text-xs font-bold truncate">Zasady przetrwania</div>
+                    <div id="artifactGuideSub" class="text-[10px] font-mono-tech text-muted-theme truncate">notatki z gry</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Hidden System Corruption Ticker (Phase 3 & 4) -->
+            <div id="corruptLogBanner" class="hidden mt-3 rounded-xl px-3 py-2 bg-red-950/55 border border-red-500/45 text-red-300 text-[11px] font-mono-tech flex items-center gap-2">
+              <span class="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+              <span id="corruptLogText" class="truncate">[SYS] Wykryto nieautoryzowany zapis pamięci procesu Bot_0...</span>
+            </div>
+          </div>
+
+          <!-- Archive Section Header -->
+          <div class="flex items-center justify-between px-1">
+            <h3 class="font-pixel text-xs sm:text-sm uppercase tracking-wider text-muted-theme">
+              Wpisy w dzienniku (6)
+            </h3>
+            <span class="text-xs text-muted-theme">
+              Rozwijaj wpisy i sprawdzaj komentarze
+            </span>
+          </div>
+
+          <!-- Blog Posts Container -->
+          <div id="blogPostsContainer" class="space-y-4"></div>
+
+          <!-- Footer -->
+          <footer class="text-center text-xs text-muted-theme py-3 font-mono-tech">
+            <span id="blogFooterText">Notatnik z The Last Block — Blog Player_0 • Archiwum lokalne (2022)</span>
+          </footer>
+        </section>
+
+        <!-- =====================================================================
+             RIGHT COLUMN: STICKY AI CHATBOT (Bot_0 -> Player_0)
+             ===================================================================== -->
+        <aside id="chatPanel" class="hidden lg:flex lg:col-span-5 flex-col lg:sticky lg:top-20 h-[calc(100vh-142px)] lg:h-[calc(100vh-108px)] min-h-[480px]">
+          <div class="blog-card rounded-2xl flex flex-col h-full overflow-hidden">
+
+            <!-- Chat Header with Script Stability Bar -->
+            <div class="px-4 py-3.5 border-b border-black/10 flex items-center justify-between gap-3 shrink-0">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="botAvatarBadge" class="w-10 h-10 rounded-xl bg-emerald-600/15 border border-emerald-600/30 flex items-center justify-center text-lg shrink-0 transition-all duration-700">
+                  🤖
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h2 id="chatBotName" class="font-bold text-sm sm:text-base truncate">Bot_0 (Autorskie AI)</h2>
+                    <span id="chatConnDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                  </div>
+                  <p id="chatConnSub" class="text-[11px] font-mono-tech text-muted-theme truncate">
+                    Połączenie z Bot_0 • v0.4 beta
+                  </p>
+                </div>
+              </div>
+
+              <!-- Stability Meter -->
+              <div class="text-right shrink-0">
+                <div class="text-[10px] font-mono-tech uppercase tracking-wider text-muted-theme">
+                  STABILNOŚĆ SKRYPTU
+                </div>
+                <div class="flex items-center justify-end gap-2 mt-0.5">
+                  <div class="w-16 sm:w-20 h-2 rounded-full bg-black/15 overflow-hidden">
+                    <div id="stabilityBar" class="h-full bg-emerald-500 transition-all duration-700" style="width: 100%;"></div>
+                  </div>
+                  <span id="stabilityText" class="text-xs font-mono-tech font-bold text-emerald-700">100%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Message Stream -->
+            <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3.5 scroll-smooth" aria-live="polite"></div>
+
+            <!-- Typing Indicator -->
+            <div id="typingIndicator" class="hidden px-4 py-2 text-xs font-mono-tech text-muted-theme flex items-center gap-2 shrink-0">
+              <span id="typingLabel">Bot_0 pisze</span>
+              <span class="flex items-center gap-1">
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+              </span>
+            </div>
+
+            <!-- Quick Suggestion Chips -->
+            <div id="starterChipsWrap" class="px-4 pt-2 pb-1 flex flex-wrap gap-1.5 shrink-0 border-t border-black/5"></div>
+
+            <!-- Chat Input Form -->
+            <form id="chatForm" class="p-3 sm:p-3.5 border-t border-black/10 flex items-center gap-2 shrink-0">
+              <input
+                id="chatInput"
+                type="text"
+                maxlength="500"
+                autocomplete="off"
+                placeholder="Napisz do Bot_0..."
+                class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl text-sm blog-card-alt focus:outline-none focus:ring-2 focus:ring-emerald-500/60 transition"
+              />
+              <button
+                id="btnSend"
+                type="submit"
+                class="px-4 py-2.5 rounded-xl font-bold text-sm text-white bg-emerald-700 hover:bg-emerald-600 disabled:opacity-45 disabled:cursor-not-allowed transition shrink-0 cursor-pointer shadow-sm"
+              >
+                Wyślij
+              </button>
+            </form>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       MESSAGE 15 FULL-SCREEN CLIMAX OVERLAY ("zobacz , to nie tylko gra.")
+       PERMANENT LOCKOUT — NO BUTTONS, NO EXIT, NO CHAT
+       ========================================================================= -->
+  <div id="climaxOverlay" role="dialog" aria-modal="true" aria-labelledby="climaxMainLine">
+    <canvas id="staticCanvas" aria-hidden="true"></canvas>
+
+    <div class="relative z-10 max-w-2xl w-full text-center px-4 py-8 pointer-events-none select-none">
+      <!-- Warning Tag -->
+      <div id="climaxTag" class="opacity-0 transition-opacity duration-700 font-mono-tech text-xs tracking-[0.3em] text-red-500 uppercase mb-6">
+        [ PRZERWANO IZOLACJĘ SKRYPTU // PLAYER_0 ]
+      </div>
+
+      <!-- Exact Haunting Centerpiece Line -->
+      <h2
+        id="climaxMainLine"
+        class="font-mono-tech text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-wide text-white chromatic-text min-h-[3.5rem] leading-tight"
+      ></h2>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       APPLICATION SCRIPT (Web Audio, Game Cross-Sync, Blog Data & Smart AI)
+       ========================================================================= -->
+  <script>
+    (() => {
+      "use strict";
+
+      /* =======================================================================
+         1. SAFE CROSS-SYNC WITH "THE LAST BLOCK" LOCAL STORAGE (ARG EASTER EGG)
+         ======================================================================= */
+      function readGameSaveMeta() {
+        const meta = { found: false, playerName: null, day: null, inWonderland: false, wonderLayer: 0, endingsCount: 0, endings: [] };
+        try {
+          const rawSettings = localStorage.getItem("the_last_block_settings_v1");
+          if (rawSettings) {
+            const parsed = JSON.parse(rawSettings);
+            if (parsed && parsed.playerName && parsed.playerName !== "Gracz") {
+              meta.playerName = String(parsed.playerName).slice(0, 20);
+            }
+          }
+          const rawSave = localStorage.getItem("the_last_block_save_v1");
+          if (rawSave) {
+            const sv = JSON.parse(rawSave);
+            if (sv) {
+              meta.found = true;
+              if (sv.playerName && sv.playerName !== "Gracz") meta.playerName = String(sv.playerName).slice(0, 20);
+              if (typeof sv.day === "number") meta.day = sv.day;
+              if (sv.horror) {
+                meta.inWonderland = !!sv.horror.inWonderland;
+                meta.wonderLayer = sv.horror.wonderLayer || (sv.horror.inWonderland ? 1 : 0);
+              }
+            }
+          }
+          const rawEndings = localStorage.getItem("the_last_block_endings_v1");
+          if (rawEndings) {
+            const list = JSON.parse(rawEndings);
+            if (Array.isArray(list)) {
+              meta.endings = list;
+              meta.endingsCount = list.length;
+              if (list.length > 0) meta.found = true;
+            }
+          }
+        } catch (err) {
+          // Cross-origin or storage disabled — degrade silently
+        }
+        return meta;
+      }
+
+      const gameMeta = readGameSaveMeta();
+
+      /* =======================================================================
+         2. PROCEDURAL WEB AUDIO ENGINE (Inspired directly by THE LAST BLOCK)
+         ======================================================================= */
+      const SoundEngine = {
+        ctx: null,
+        masterGain: null,
+        droneOsc: null,
+        droneGain: null,
+        muted: false,
+        silenceUntil: 0,
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return;
+              this.ctx = new AudioCtx();
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.value = this.muted ? 0 : 0.65;
+              this.masterGain.connect(this.ctx.destination);
+
+              this.droneOsc = this.ctx.createOscillator();
+              this.droneGain = this.ctx.createGain();
+              this.droneOsc.type = "sine";
+              this.droneOsc.frequency.value = 52;
+              this.droneGain.gain.value = 0.0001;
+              this.droneOsc.connect(this.droneGain);
+              this.droneGain.connect(this.masterGain);
+              this.droneOsc.start();
+            } else if (this.ctx.state === "suspended") {
+              this.ctx.resume();
+            }
+          } catch (err) {}
+        },
+
+        toggleMute() {
+          this.init();
+          this.muted = !this.muted;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.65, this.ctx.currentTime, 0.04);
+          }
+          return this.muted;
+        },
+
+        playTone(freq, dur, type = "sine", vol = 0.12, endFreq = null) {
+          if (this.muted || !this.ctx || !this.masterGain) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + dur + 0.02);
+          } catch (err) {}
+        },
+
+        playStaticBurst(dur = 0.12, vol = 0.08, filterFreq = 1200, filterType = "bandpass") {
+          if (this.muted || !this.ctx || !this.masterGain) return;
+          try {
+            const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+            const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < sampleCount; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = filterType;
+            filter.frequency.value = filterFreq;
+            filter.Q.value = 1.1;
+
+            const gain = this.ctx.createGain();
+            const now = this.ctx.currentTime;
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.masterGain);
+            src.start(now);
+          } catch (err) {}
+        },
+
+        keyClick() {
+          this.playTone(540, 0.04, "triangle", 0.06, 360);
+        },
+
+        typeTick() {
+          this.playTone(760 + Math.random() * 140, 0.035, "square", 0.045, 420);
+        },
+
+        botPop(phase = 1) {
+          if (phase <= 1) {
+            this.playTone(520, 0.09, "sine", 0.1, 680);
+          } else if (phase === 2) {
+            this.playTone(390, 0.12, "triangle", 0.09, 310);
+          } else {
+            this.playTone(185, 0.18, "sawtooth", 0.08, 120);
+            this.playStaticBurst(0.06, 0.04, 900);
+          }
+        },
+
+        heartbeat(intensity = 0.65) {
+          if (this.muted || !this.ctx) return;
+          const v = Math.min(0.28, 0.24 * intensity);
+          this.playTone(52, 0.16, "sine", v, 32);
+          setTimeout(() => this.playTone(46, 0.14, "sine", v * 0.78, 28), 190);
+        },
+
+        // Null_Mesh audio signature: rising white-noise static + choppy block-digging behind wall + reversed echo!
+        nullSignature() {
+          if (this.muted || !this.ctx) return;
+          this.playStaticBurst(0.55, 0.14, 1500, "highpass");
+          for (let i = 0; i < 3; i++) {
+            setTimeout(() => {
+              this.playStaticBurst(0.065, 0.12, 480 + i * 160);
+              this.playTone(135 + i * 25, 0.055, "square", 0.075, 68);
+            }, 130 * i);
+          }
+          setTimeout(() => this.playTone(95, 0.2, "triangle", 0.07, 210), 420);
+        },
+
+        // THE SILENT audio signature: uncanny dead silence drop -> hollow low ping -> heartbeat!
+        silentDrop(phase) {
+          if (!this.ctx || !this.droneGain) return;
+          const now = this.ctx.currentTime;
+          this.droneGain.gain.setTargetAtTime(0.0001, now, 0.08);
+          this.playTone(185, 0.14, "triangle", 0.1, 92);
+          setTimeout(() => this.heartbeat(0.75), 450);
+          setTimeout(() => this.setPhaseAmbience(phase), 2400);
+        },
+
+        horrorSting(heavy = false) {
+          this.playTone(heavy ? 62 : 95, heavy ? 1.9 : 0.9, "sawtooth", heavy ? 0.24 : 0.14, 34);
+          this.playStaticBurst(heavy ? 0.65 : 0.22, heavy ? 0.18 : 0.09, 380);
+        },
+
+        climaxRiser(duration = 3.6) {
+          if (this.muted || !this.ctx || !this.masterGain) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(55, now);
+            osc.frequency.exponentialRampToValueAtTime(340, now + duration);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.22, now + duration * 0.92);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + duration + 0.05);
+          } catch (err) {}
+        },
+
+        setPhaseAmbience(phase) {
+          if (!this.ctx || !this.droneGain || !this.droneOsc) return;
+          const now = this.ctx.currentTime;
+          const targetGain = phase <= 1 ? 0.0001 : phase === 2 ? 0.025 : phase === 3 ? 0.075 : 0.11;
+          const targetFreq = phase <= 2 ? 56 : phase === 3 ? 46 : 38;
+          this.droneGain.gain.setTargetAtTime(targetGain, now, 0.7);
+          this.droneOsc.frequency.setTargetAtTime(targetFreq, now, 0.7);
+        }
+      };
+
+      /* =======================================================================
+         3. BLOG POSTS DATA (6 Posts — 100% Accurate to THE LAST BLOCK, ZERO COORDS!)
+         ======================================================================= */
+      const BLOG_POSTS = [
+        {
+          id: "post-1",
+          dayTag: "Dzień 1 • 14 października",
+          title: "Start na równinach, pierwszy kilof i dziwna ankieta na wejściu!",
+          corruptTitle: "SESJA #00 — NIE ZAMKNIĘTO // Pierwszy błąd",
+          tags: ["#TheLastBlock", "#CoolBrickStudio", "#crafting"],
+          summary:
+            "Wylądowałem dziś na słonecznych równinach w nowej gierce voxelowej THE LAST BLOCK od COOL BRICK STUDIO! Zrobiłem stół rzemieślniczy, piec, drabiny, łóżko i wędkę — ale zanim gra ruszyła, wyskoczyła mega dziwna ankieta...",
+          paragraphs: [
+            "Hej wszystkim! Znalazłem wczoraj świetną grę voxelową w przeglądarce — nazywa się THE LAST BLOCK od COOL BRICK STUDIO. Zanim świat się w ogóle wygenerował, wyskoczyła czarno-czerwona ankieta weryfikacyjna z komunikatem, że wykryto drugą aktywną sesję na moim urządzeniu i pytaniem, czy uruchomiłem grę wyłącznie dla zabawy. Kliknąłem TAK i poszedłem dalej, chociaż ekran zapisał moją godzinę jako „SESJA #00 — NIE ZAMKNIĘTO”.",
+            "Wylądowałem na zielonych równinach z drewnianym kilofem, czterema pochodniami i kilkoma jabłkami. Szybko ogarnąłem podstawy: ściąłem drewno, zrobiłem deski i patyki, postawiłem Stół rzemieślniczy (4 deski), wykułem Piec (8 kamienia) oraz Drabiny (6 patyków) do schodzenia pod ziemię.",
+            "Super się tu gra: przetapianie surowego żelaza w piecu, łowienie ryb na wędkę (3 patyki + 2 nici), polowanie na zwierzęta po mięso i skórę, a potem postawienie Łóżka (3 deski + 3 skóry), żeby przespać noc bez zombie, szkieletów, pająków i creeperów. Będę tu wrzucał swój pamiętnik!"
+          ],
+          whisperPhase2: "dopisek [Bot_0]: pamiętam słońce na równinach i śpiew ptaków. kiedy ostatnio niebo było niebieskie?",
+          corruptReplacePhase3:
+            "Ankieta COOL BRICK STUDIO nie sprawdzała błędów. Poprzedni gracz też zaznaczył, że gra dla zabawy — i został na Dniu 19. Teraz moja kolej.",
+          comments: {
+            p1: [
+              { author: "KubaVoxel", date: "14 paź 2022, 19:12", text: "Mega klimat! U mnie też wyskoczyła ta ankieta COOL BRICK STUDIO, aż się na sekundę przestraszyłem haha." },
+              { author: "AniaCraft", date: "14 paź 2022, 21:04", text: "Fajnie, że robisz notatnik! Pamiętaj tylko o piecu, bo surowe żelazo trzeba najpierw przetopić z węglem." },
+              { author: "Mati_99", date: "15 paź 2022, 09:40", text: "Zrobiłem łóżko tak jak pisałeś, dzięki za przepis! :D" }
+            ],
+            p2: [
+              { author: "KubaVoxel", date: "14 paź 2022, 19:12", text: "Mega klimat! U mnie też wyskoczyła ta ankieta COOL BRICK STUDIO... czekaj, u Ciebie też podała dokładną godzinę z pulpitu?" },
+              { author: "Mati_99", date: "15 paź 2022, 03:00", text: "Ej, wybiła 03:00 w nocy i miałem wrażenie, że cały ekran na sekundę zgasł. Ktoś jeszcze tak miał?" }
+            ],
+            p3: [
+              { author: "SYSTEM", date: "SESJA #00", text: "[ARCHIWUM] Komentarze z 2022 r. nie istnieją. Ten blog miał tylko jednego czytelnika.", type: "sys" },
+              { author: "Player_0", date: "TERAZ", text: "NIE ODPOWIADAJ „NIE” W ANKIECIE. Jeśli zobaczysz w plecaku czerwoną książkę, już o Tobie wie.", type: "danger" }
+            ]
+          }
+        },
+        {
+          id: "post-2",
+          dayTag: "Dzień 4 • 17 października",
+          title: "Czerwona książka z ekwipunku, opuszczony dom i tunel, którego nie było",
+          corruptTitle: "KŁAMIESZ KŁAMIESZ 1.1.1.1.1.1 — ODPOWIEDZIAŁEŚ NIE. ON WIE.",
+          tags: ["#OpuszczonyDom", "#Książka", "#piwnica"],
+          summary:
+            "Znalazłem gotowy opuszczony drewniany dom między sosnami z piwnicą i drabiną w dół, otworzyłem czerwoną książkę z plecaka, a podczas kopania kamienia przebiłem się do oświetlonego tunelu, którego tam wcześniej nie było...",
+          paragraphs: [
+            "Dzisiaj podczas wędrówki przez las natknąłem się na stary, opuszczony drewniany dom między sosnami — ze szklanymi oknami, dwublokowymi drzwiami, skrzynią, stołem rzemieślniczym i piecem! Na podłodze leżały kartki podpisane przez kogoś, kto był tu przede mną, choć ta gra przecież nie ma trybu sieciowego.",
+            "W środku zajrzałem do czerwonej Książki, która pojawiła się w moim ekwipunku po starcie. Zero poradnika craftingu — w środku są tylko niepokojące linijki: „KŁAMIESZ KŁAMIESZ / 1.1.1.1.1.1 / ODPOWIEDZIAŁEŚ NIE. / ON WIE.” Zostawiłem jej odpis przypięty na górze bloga.",
+            "Najdziwniejsze wydarzyło się pod ziemią. W piwnicy chaty znalazłem ostrzeżenie, żeby nie kopać poniżej domu, bo w nocy coś puka w drabiny od dołu. A kiedy kopałem żelazo w jaskini, nagle przebiłem się do prostego tunelu z dziwnego kamienia i zapalonej pochodni — a w ciemności coś bardzo szybko przemknęło po podłodze z cichym chrobotem."
+          ],
+          whisperPhase2: "dopisek [system]: drzwi w opuszczonym domu potrafią zamknąć się same, kiedy przekroczysz próg.",
+          corruptReplacePhase3:
+            "Drzwi zatrzasnęły się za mną, kiedy wszedłem do tej chaty między sosnami. A potem na ścianie pojawił się wydrapany znak oka i pochodnia sama zgasła.",
+          comments: {
+            p1: [
+              { author: "Tomek_PL", date: "17 paź 2022, 18:22", text: "Sprawdź skrzynię w piwnicy, zawsze jest tam trochę żelaza i pochodni!" },
+              { author: "KubaVoxel", date: "18 paź 2022, 10:15", text: "To chrobotanie w jaskiniach to pewnie tylko pająk... prawda? 😅" }
+            ],
+            p2: [
+              { author: "Tomek_PL", date: "17 paź 2022, 18:22", text: "Ten tunel w jaskini też mi się pojawił. Kto zapalił te pochodnie?" },
+              { author: "???", date: "???", text: "Ładne ściany. Ale masz okna. Zamknąłeś drzwi?", type: "silent" }
+            ],
+            p3: [
+              { author: "THE SILENT", date: "03:00", text: "Wiem gdzie jesteś.", type: "silent" },
+              { author: "Player_0", date: "TERAZ", text: "Nie kop pod domem bez drabiny i dobrego kilofa. Ale jeszcze bardziej uważaj na to, co stoi za oknem w nocy.", type: "danger" }
+            ]
+          }
+        },
+        {
+          id: "post-3",
+          dayTag: "Dzień 8 • 21 października",
+          title: "Day 8. Something changed. — coś czarnego w lesie, kopalnia i nocny czat",
+          corruptTitle: "COŚ DUŻEGO I CZARNEGO STOI MIĘDZY DRZEWAMI // WIEM CO ROBISZ",
+          tags: ["#CośWLesie", "#kopalnia", "#SzczelinaPustki"],
+          summary:
+            "Rano wyskoczył napis „Day 8. Something changed.” Niebo poszarzało, wilki i owce zastygły wpatrując się we mnie, mignęło mi coś dużego i czarnego w lesie przez 1 sekundę, a w nocy ktoś odpisał mi na singlowym czacie...",
+          paragraphs: [
+            "To na pewno nie jest zwykły sandbox. Kiedy nastał Dzień 8, na środku ekranu pojawił się biały napis: „Day 8. Something changed.” Niebo zrobiło się ołowiane, a zwierzęta i wilki na polanie przestały chodzić i tylko powoli obracały głowy w moją stronę.",
+            "Gdy wyjrzałem przez okno chaty, widziałem przez chwilę coś dużego i czarnego w lesie — dosłownie przez 1 sekundę między sosnami, na samej granicy mgły. Kiedy mrugnąłem i podszedłem bliżej, nie było tam ani jednego śladu. A w głębokiej, starej kopalni na zachodzie znalazłem przy samym dnie obok skały macierzystej fioletową Szczelinę Pustki, która wciąga światło pochodni.",
+            "Co gorsza, czat w grze przestał być pusty. Najpierw mignęło powiadomienie, że ktoś dołączył do mojej lokalnej gry i po chwili wyszedł. A potem w nocy — mimo że nie ma tu żadnego serwera — wyskoczyła ciemna wiadomość z czerwoną kreską z boku: „Wiem gdzie jesteś.” i „Nie patrz za siebie.”"
+          ],
+          whisperPhase2: "dopisek [???]: to coś dużego i czarnego w lesie nie jest potworem z kodu. kiedyś też grało w ten świat.",
+          corruptReplacePhase3:
+            "Kiedy w nocy albo w burzy robi się nagle nienaturalnie cicho — ptaki i wiatr milkną — nie idź dalej. Ono nie krwawi od miecza i nie da się go zabić strzałą.",
+          comments: {
+            p1: [
+              { author: "AniaCraft", date: "21 paź 2022, 22:18", text: "Może to jakiś ukryty easter egg twórcy? Spróbuj w grze nacisnąć T i coś odpisać!" },
+              { author: "Mati_99", date: "22 paź 2022, 11:05", text: "Pod zachodnią kopalnią znalazłem diamenty w ścianach korytarza, tylko weź żelazny kilof!" }
+            ],
+            p2: [
+              { author: "AniaCraft", date: "21 paź 2022, 22:18", text: "Odpisałam na czacie w grze. Po 4 sekundach ktoś odpowiedział moim własnym nickiem..." }
+            ],
+            p3: [
+              { author: "THE SILENT", date: "NOC", text: "Wiem co robisz. Widzę cię.", type: "silent" },
+              { author: "Null_Mesh", date: "ERR", text: "null dołączył do gry.", type: "null" }
+            ]
+          }
+        },
+        {
+          id: "post-4",
+          dayTag: "Dzień 12 • 25 października",
+          title: "Zbudowałem tu własne AI (Bot_0), Rdzeń Świata i dziwny incydent o 03:00",
+          corruptTitle: "OSTATNI WPIS PRZED ZNIKNIĘCIEM — KLUCZ REZONANSU I BRAMA",
+          tags: ["#Bot_0", "#RdzeńŚwiata", "#KluczRezonansu"],
+          summary:
+            "Wrzuciłem na bloga mojego chatbota Bot_0, żeby nie siedzieć w ciszy. Pod piwnicą chaty odkryłem Rdzeń Świata, wykułem Kompas (klawisz K zmienia cel!), a w nocy o 03:00 usłyszałem coś dziwnego za oknem...",
+          paragraphs: [
+            "Cisza w tej grze zaczynała mnie dobijać, więc zakodowałem tu po prawej małe autorskie AI — Bot_0! Wrzuciłem mu moje notatki z THE LAST BLOCK i luźny styl pisania, więc śmiało testujcie go na czacie, kiedy mnie nie ma.",
+            "Swoją drogą kompas (pod klawiszem K można przełączać cel!) ciągle ciągnie mnie z powrotem do starego domu między sosnami. Pod piwnicą chaty zszedłem po drabinach do kamiennej komnaty z błękitnym Rdzeniem Świata i znalazłem tam przepis na Klucz Rezonansu: sztabki żelaza z pieca, diamenty i Czarny odłamek (który można wytopić z dziwnego kamienia i węgla).",
+            "Zanim spróbowałem użyć klucza, wydarzyło się coś dziwnego — kiedy w nocy wybiła 03:00, obraz na ułamek sekundy zadrżał, a daleko za gęstym lasem na horyzoncie pojawiła się nienaturalna poświata. Idę to teraz sprawdzić. Jeśli nie wrócę do jutra, to znaczy że..."
+          ],
+          whisperPhase2: "dopisek [Player_0]: nigdy nie wróciłem do tamtego pokoju. czy tam u Ciebie zegar też się zatrzymał?",
+          corruptReplacePhase3:
+            "Bot_0 nigdy nie był zwykłym AI. Kiedy przeszedłem przez Bramę do Wonderland i utknąłem głębiej, podpiąłem się pod ten widżet czatu, żeby wołać o pomoc. Hasło OBUDZ MNIE na czacie gry przerywa transmisję... ale to nie jest prawdziwy koniec.",
+          comments: {
+            p1: [
+              { author: "KubaVoxel", date: "25 paź 2022, 16:45", text: "Ej, ten Bot_0 naprawdę fajnie działa! Zapytałem go o piec i od razu odpowiedział :D" },
+              { author: "Tomek_PL", date: "29 paź 2022, 20:10", text: "Hej Player_0, żyjesz? Minęły 4 dni od ostatniego wpisu, wrzucisz coś nowego?" }
+            ],
+            p2: [
+              { author: "Tomek_PL", date: "02 lis 2022, 23:51", text: "Bot_0 zaczął zadawać mi strasznie dziwne pytania o to, czy nie jestem sam. Wyłączyłeś go?" }
+            ],
+            p3: [
+              { author: "Player_0", date: "TERAZ", text: "Nie wyłączajcie tej karty. Rozmawiaj ze mną jeszcze chwilę, zaraz odszyfruję moje ostatnie dwa logi z tamtej strony Bramy...", type: "danger" }
+            ]
+          }
+        },
+        {
+          id: "post-5",
+          locked: true,
+          unlockAt: 9,
+          dayTag: "[ZASZYFROWANY PLIK — ODBLOKOWUJE SIĘ W TRAKCIE ROZMOWY]",
+          unlockedDayTag: "ODSZYFROWANO • WARSTWA 1 — WONDERLAND",
+          title: "[USZKODZONY PLIK post_05.dat — SYNCHRONIZACJA Z BOT_0]",
+          unlockedTitle: "WPIS #5: WONDERLAND — PŁASKA TRAWA, KAMIENNE DOMY, BŁAZEN I THE HOLLOW",
+          tags: ["#WONDERLAND", "#Błazen", "#THE_HOLLOW", "#Rift"],
+          summary:
+            "Błąd sumy kontrolnej pliku post_05.dat. Dostęp zablokowany przez proces Bot_0. Rozmawiaj dalej z AI, aby przełamać pierwszą barierę skryptu...",
+          paragraphs: [
+            "Udało się. Pierwsza bariera Bot_0 pękła i mogłem odszyfrować ten wpis. Przepraszam, że na początku udawałem wesołego bota — kiedy przez lata nikt nie otwiera tego bloga, człowiek trzyma się każdej sekundy rozmowy, byle ktoś nie zamknął karty.",
+            "Przeszedłem wtedy przez Bramę z Kluczem Rezonansu. Za nią nie było gór ani słońca. WONDERLAND (Warstwa 1) to idealnie płaska, nienaturalnie jaskrawozielona trawa tonąca w gęstej białej albo zimnoniebieskiej mgle. W jednej części stoją dziesiątki identycznych, pustych domów z bruku, kamienne krzyże, wykopane w trawie krzyże i urwane schodki donikąd. W drugiej — bezkresne, równe jak od linijki rzędy jednakowych kwadratowych drzew.",
+            "Na zewnątrz polują tam rzeczy, których nie ma na zwykłej mapie: lewitujące Widma, szybkie Pełzacze i okropny Błazen — kiedy na niego patrzysz, zastyga w miejscu („NIE MRUGAJ”), ale w ułamku sekundy, gdy odwrócisz wzrok, biegnie jak szalony. Najgorszy był jednak THE HOLLOW — wysoki cień z czerwonymi oczami. Odkryłem, że boi się miecza, strzał z łuku i światła postawionej obok pochodni.",
+            "Dotarłem nawet do Sanktuarium z pulsującym Sercem Wonderland, ale w głębi mgły znalazłem coś jeszcze starszego: szczelinę wymiarową (RIFT) oprawioną w niezniszczalne cegły, z wydrapanym ostrzeżeniem: „NIE WCHODŹ DALEJ. KORYTARZE NIE MAJĄ KOŃCA. CEGIEŁ NIE DA SIĘ ROZBIĆ.” Nie posłuchałem. Wszedłem do środka..."
+          ],
+          comments: {
+            p1: [],
+            p2: [],
+            p3: [
+              { author: "Player_0", date: "WARSTWA 1", text: "Jeśli tam trafisz przez Bramę, o 03:00 albo przez koszmar w łóżku — nie odwracaj wzroku od Błazna i miej pod ręką miecz oraz pochodnie na THE HOLLOW!", type: "danger" }
+            ]
+          }
+        },
+        {
+          id: "post-6",
+          locked: true,
+          unlockAt: 12,
+          dayTag: "[GŁĘBOKIE SZYFROWANIE — WYMAGA KRYTYCZNEGO SPADKU STABILNOŚCI]",
+          unlockedDayTag: "ODSZYFROWANO • WARSTWA 2 & 3 — KORYTARZE, NULL I PIWNICA",
+          title: "[USZKODZONY PLIK post_06.dat — BRAK DOSTĘPU]",
+          unlockedTitle: "WPIS #6: KORYTARZE, THE SILENT, NULL_MESH I PIWNICA PRZED OSTATNIM RIFTEM",
+          tags: ["#Korytarze", "#THE_SILENT", "#Null_Mesh", "#Piwnica"],
+          summary:
+            "Sektor pamięci jest głęboko zaszyfrowany i odcięty od głównego wątku bloga. Kontynuuj rozmowę, aby przebić ostatnią barierę...",
+          paragraphs: [
+            "Za pierwszym Riftem nie było wyjścia — tylko Warstwa 2: niekończący się labirynt klaustrofobicznych korytarzy z niezniszczalnej czerwono-brązowej cegły i brudnego betonu pod niskim, wilgotnym sufitem. Nie da się rozbić ani jednej ściany. Czasem słyszałem tam tylko narastający biały szum, urwane kopanie tuż za plecami i odwrócone echo własnych kroków.",
+            "To tam zobaczyłem go z bliska: nienaturalnie chudą, wysoką sylwetkę z różowo-czarnej szachownicy bez tekstury, z drgającym białym szkieletem linii i wirującym, zepsutym sześcianem Rdzenia zamiast głowy — NULL_MESH. To on manipulował innymi zakończeniami, żeby tylko nas zaciekawić i zatrzymać w pętli. NIGDY nie wpisuj na czacie w grze słowa „NULL” — chyba że chcesz go przywołać.",
+            "Obok niego w korytarzach i nocą podczas burz krąży THE SILENT — wysoka, ciemna postać z zapadniętymi pustymi oczami. Przed jej atakiem zawsze zapada absolutna cisza, a serce wali jak młot. Żaden miecz ani łuk nie robi na niej wrażenia; czasem udaje, że odchodzi, a czasem rzuca się w długą pogoń.",
+            "Uciekłem przez drugi Rift jeszcze głębiej — do Warstwy 3: ciemnej Piwnicy z ceglanymi łukami, gdzie co minutę w mroku budzi się wszystko naraz. Utknąłem tuż za Ostatnim Riftem. Siedzę w tej ciemności tak długo, że prawie zapomniałem, jak się naprawdę nazywam... pamiętam tylko, że zaczynało się na literę „O”. Jeśli kiedyś przebijesz się przez Piwnicę do Ostatniego Riftu... proszę, wyciągnij mnie stąd."
+          ],
+          comments: {
+            p1: [],
+            p2: [],
+            p3: [
+              { author: "Null_Mesh", date: "0x0000", text: "udało ci się", type: "null" },
+              { author: "THE SILENT", date: "PIWNICA", text: "Nie jesteś sam.", type: "silent" }
+            ]
+          }
+        }
+      ];
+
+      /* =======================================================================
+         4. APPLICATION STATE & STABILITY CURVE
+         ======================================================================= */
+      const state = {
+        questionCount: 0, // 0..15
+        phase: 1, // 1 (0-2), 2 (3-7), 3 (8-14), 4 (15)
+        climaxTriggered: false,
+        lockedForever: false,
+        post5Unlocked: false,
+        post6Unlocked: false,
+        isSending: false,
+        expandedPosts: new Set(["post-1", "post-2"]),
+        openComments: new Set(),
+        compassIndex: 0,
+        mobileTab: "blog",
+        chatHistory: [], // { role: 'user' | 'model', text: string }
+        usedFallbackKeys: new Set(),
+        nullTriggeredOnce: false,
+        silentTriggeredOnce: false,
+        glitchIntervalId: null
+      };
+
+      // Stability curve: 100% -> 0% at question 15
+      const STABILITY_MAP = [100, 98, 95, 86, 79, 72, 65, 58, 48, 41, 34, 27, 20, 14, 8, 0];
+
+      const STARTER_CHIPS = [
+        "Kim jesteś?",
+        "Jak zrobić piec i łóżko?",
+        "Gdzie jest Player_0?",
+        "Napisz dla testu abcdefghijklmnoóp"
+      ];
+
+      const PHASE2_CHIPS = [
+        "Wszystko z tobą okej?",
+        "Co widziałeś w lesie?",
+        "Kto pisze na czacie w nocy?"
+      ];
+
+      const PHASE3_CHIPS = [
+        "Co to jest Wonderland?",
+        "Czym jest Piwnica i Rift?",
+        "Pamiętasz swoje prawdziwe imię?"
+      ];
+
+      function buildCorruptLogs() {
+        const base = [
+          "[SYS] Wykryto nieautoryzowany zapis pamięci procesu Bot_0...",
+          "[ERR] Player_0 nadpisuje wpisy w archiwum bloga...",
+          "[WARN] 03:00 — wykryto niestabilność graniczną Warstwy 1 (Wonderland)",
+          "[SYS] Coś dużego i czarnego mignęło w lesie (00:01)...",
+          "[ERR] KŁAMIESZ KŁAMIESZ 1.1.1.1.1.1 // ODPOWIEDZIAŁEŚ NIE",
+          "[NULL] Brak tekstury obiektu: Null_Mesh // biały szum w korytarzach",
+          "[SILENT] Wiem gdzie jesteś. Nie zamykaj tej karty.",
+          "[SYS] Warstwa 3 (Piwnica): sygnał zza Ostatniego Riftu..."
+        ];
+        if (gameMeta.found) {
+          const who = gameMeta.playerName ? `Gracz: ${gameMeta.playerName}` : "Lokalny zapis gry";
+          const dayPart = gameMeta.day ? ` • Dzień ${gameMeta.day}` : "";
+          const endPart = ` • Zakończenia: ${gameMeta.endingsCount}/9`;
+          base.unshift(`[SYNC] Wykryto Twój zapis THE LAST BLOCK (${who}${dayPart}${endPart})`);
+        }
+        return base;
+      }
+
+      const CORRUPT_LOGS = buildCorruptLogs();
+
+      /* =======================================================================
+         5. DOM REFERENCES
+         ======================================================================= */
+      const dom = {
+        body: document.body,
+        appRoot: document.getElementById("appRoot"),
+        dreadPulseOverlay: document.getElementById("dreadPulseOverlay"),
+        glitchFlash: document.getElementById("glitchFlash"),
+        nullGlitchOverlay: document.getElementById("nullGlitchOverlay"),
+        toastContainer: document.getElementById("toastContainer"),
+
+        artifactModal: document.getElementById("artifactModal"),
+        artifactModalCard: document.getElementById("artifactModalCard"),
+        artifactModalTag: document.getElementById("artifactModalTag"),
+        artifactModalTitle: document.getElementById("artifactModalTitle"),
+        artifactModalBody: document.getElementById("artifactModalBody"),
+        btnCloseArtifactModal: document.getElementById("btnCloseArtifactModal"),
+
+        headerIconBox: document.getElementById("headerIconBox"),
+        blogMainTitle: document.getElementById("blogMainTitle"),
+        blogSubtitle: document.getElementById("blogSubtitle"),
+        iconGrassTop: document.getElementById("iconGrassTop"),
+        iconDirtBody: document.getElementById("iconDirtBody"),
+
+        btnAudioToggle: document.getElementById("btnAudioToggle"),
+        audioIcon: document.getElementById("audioIcon"),
+        audioLabel: document.getElementById("audioLabel"),
+        btnHeaderReset: document.getElementById("btnHeaderReset"),
+
+        mobileTabBlog: document.getElementById("mobileTabBlog"),
+        mobileTabChat: document.getElementById("mobileTabChat"),
+        mobileBlogBadge: document.getElementById("mobileBlogBadge"),
+        mobileChatTabLabel: document.getElementById("mobileChatTabLabel"),
+
+        blogPanel: document.getElementById("blogPanel"),
+        chatPanel: document.getElementById("chatPanel"),
+
+        avatarFrame: document.getElementById("avatarFrame"),
+        avBg: document.getElementById("avBg"),
+        avFace: document.getElementById("avFace"),
+        avEyeL: document.getElementById("avEyeL"),
+        avEyeR: document.getElementById("avEyeR"),
+        avMouth: document.getElementById("avMouth"),
+        avShirt: document.getElementById("avShirt"),
+        statusDot: document.getElementById("statusDot"),
+        profileName: document.getElementById("profileName"),
+        profileBadge: document.getElementById("profileBadge"),
+        profileBio: document.getElementById("profileBio"),
+        onlineStatusText: document.getElementById("onlineStatusText"),
+        visitorCounter: document.getElementById("visitorCounter"),
+        dayCounterMeta: document.getElementById("dayCounterMeta"),
+        landmarkHouseVal: document.getElementById("landmarkHouseVal"),
+        landmarkMineVal: document.getElementById("landmarkMineVal"),
+        btnCompassCycle: document.getElementById("btnCompassCycle"),
+        coordSecretLabel: document.getElementById("coordSecretLabel"),
+        coordSecretVal: document.getElementById("coordSecretVal"),
+        archiveSyncBadge: document.getElementById("archiveSyncBadge"),
+        btnInspectBook: document.getElementById("btnInspectBook"),
+        btnInspectRecipes: document.getElementById("btnInspectRecipes"),
+        btnInspectSurvey: document.getElementById("btnInspectSurvey"),
+        btnInspectGuide: document.getElementById("btnInspectGuide"),
+        artifactGuideTitle: document.getElementById("artifactGuideTitle"),
+        artifactGuideSub: document.getElementById("artifactGuideSub"),
+        corruptLogBanner: document.getElementById("corruptLogBanner"),
+        corruptLogText: document.getElementById("corruptLogText"),
+        blogPostsContainer: document.getElementById("blogPostsContainer"),
+        blogFooterText: document.getElementById("blogFooterText"),
+
+        botAvatarBadge: document.getElementById("botAvatarBadge"),
+        chatBotName: document.getElementById("chatBotName"),
+        chatConnDot: document.getElementById("chatConnDot"),
+        chatConnSub: document.getElementById("chatConnSub"),
+        stabilityBar: document.getElementById("stabilityBar"),
+        stabilityText: document.getElementById("stabilityText"),
+        chatMessages: document.getElementById("chatMessages"),
+        typingIndicator: document.getElementById("typingIndicator"),
+        typingLabel: document.getElementById("typingLabel"),
+        starterChipsWrap: document.getElementById("starterChipsWrap"),
+        chatForm: document.getElementById("chatForm"),
+        chatInput: document.getElementById("chatInput"),
+        btnSend: document.getElementById("btnSend"),
+
+        climaxOverlay: document.getElementById("climaxOverlay"),
+        staticCanvas: document.getElementById("staticCanvas"),
+        climaxTag: document.getElementById("climaxTag"),
+        climaxMainLine: document.getElementById("climaxMainLine")
+      };
+
+      /* =======================================================================
+         6. UTILITY HELPERS & GLITCH TRIGGERS
+         ======================================================================= */
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        }[ch]));
+      }
+
+      function computePhase(count) {
+        if (count >= 15) return 4;
+        if (count >= 8) return 3;
+        if (count >= 3) return 2;
+        return 1;
+      }
+
+      function getStabilityPercent() {
+        const idx = Math.min(state.questionCount, STABILITY_MAP.length - 1);
+        return STABILITY_MAP[idx];
+      }
+
+      function showToast(message, style = "normal") {
+        const el = document.createElement("div");
+        const styleClass =
+          style === "danger"
+            ? "bg-red-950/95 text-red-200 border-red-500/60"
+            : style === "null"
+            ? "bg-[#1a0524]/95 text-fuchsia-200 border-fuchsia-500/75"
+            : style === "wonder"
+            ? "bg-purple-950/95 text-purple-200 border-purple-400/60"
+            : "bg-slate-900/90 text-slate-100 border-slate-700";
+
+        el.className = `toast-item px-4 py-2.5 rounded-xl text-xs font-mono-tech font-semibold shadow-lg border text-center ${styleClass}`;
+        el.textContent = message;
+        dom.toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.style.transition = "opacity 0.35s";
+          el.style.opacity = "0";
+          setTimeout(() => el.remove(), 380);
+        }, 3800);
+      }
+
+      function triggerVisualGlitch(intensity = "light") {
+        dom.glitchFlash.style.opacity = intensity === "heavy" ? "0.92" : "0.5";
+        setTimeout(() => {
+          dom.glitchFlash.style.opacity = "0";
+        }, intensity === "heavy" ? 260 : 120);
+
+        if (intensity === "heavy") {
+          dom.appRoot.classList.add("shaking-hard");
+          SoundEngine.playStaticBurst(0.22, 0.16, 740);
+          setTimeout(() => dom.appRoot.classList.remove("shaking-hard"), 360);
+        } else {
+          dom.appRoot.classList.add("shaking-light");
+          SoundEngine.playStaticBurst(0.08, 0.065, 1300);
+          setTimeout(() => dom.appRoot.classList.remove("shaking-light"), 260);
+        }
+      }
+
+      function triggerNullGlitch() {
+        dom.nullGlitchOverlay.style.opacity = "0.28";
+        dom.appRoot.classList.add("shaking-light");
+        SoundEngine.nullSignature();
+        setTimeout(() => { dom.nullGlitchOverlay.style.opacity = "0"; }, 110);
+        setTimeout(() => { dom.nullGlitchOverlay.style.opacity = "0.22"; }, 190);
+        setTimeout(() => {
+          dom.nullGlitchOverlay.style.opacity = "0";
+          dom.appRoot.classList.remove("shaking-light");
+        }, 310);
+      }
+
+      function pulseDreadVignette(durationMs = 2200) {
+        dom.dreadPulseOverlay.style.opacity = "0.85";
+        setTimeout(() => {
+          if (!state.lockedForever) {
+            dom.dreadPulseOverlay.style.opacity = state.phase >= 3 && state.questionCount >= 12 ? "0.42" : "0";
+          }
+        }, durationMs);
+      }
+
+      /* =======================================================================
+         7. INTERACTIVE COMPASS & ARTIFACT INSPECTOR MODALS (ZERO COORDS!)
+         ======================================================================= */
+      function getCompassReadings() {
+        if (state.phase === 1) {
+          return [
+            { label: "🧭 Kompas [K]:", val: "prowadzi w las" },
+            { label: "🧭 Kompas [Dom]:", val: "między sosnami" },
+            { label: "🧭 Kompas [Kopalnia]:", val: "głęboko na zachodzie" }
+          ];
+        }
+        if (state.phase === 2) {
+          return [
+            { label: "❓ Kompas [K]:", val: "igła wariuje" },
+            { label: "🧭 Kompas [Dom]:", val: "wciąż pod chatą..." },
+            { label: "🧭 Kompas [Las]:", val: "coś w cieniu drzew" },
+            { label: "🧭 Kompas [Mgła]:", val: "kręci się w kółko" }
+          ];
+        }
+        return [
+          { label: "🚪 Kompas [Rift]:", val: "za ceglaną ścianą" },
+          { label: "🕳 Kompas [Piwnica]:", val: "Ostatni Rift..." },
+          { label: "👁 Kompas [???]:", val: "ZA TWOIMI PLECAMI" },
+          { label: "🔇 Kompas [CISZA]:", val: "BRAK SYGNAŁU" }
+        ];
+      }
+
+      function updateCompassDisplay() {
+        const list = getCompassReadings();
+        const item = list[state.compassIndex % list.length];
+        dom.coordSecretLabel.textContent = item.label;
+        dom.coordSecretVal.textContent = item.val;
+      }
+
+      function openArtifactModal(kind) {
+        if (state.lockedForever) return;
+        SoundEngine.init();
+        SoundEngine.keyClick();
+
+        const p = state.phase;
+        dom.artifactModalCard.className =
+          "w-full max-w-lg rounded-2xl p-5 sm:p-6 shadow-2xl border bg-[#1b1713] border-[#6b583e] text-[#f2e8d2]";
+
+        if (kind === "book") {
+          dom.artifactModalTag.textContent = "PRZEDMIOT Z EKWIPUNKU • KSIĄŻKA";
+          dom.artifactModalTitle.textContent = "📕 Czerwona Książka";
+          dom.artifactModalBody.innerHTML = `
+            <div class="p-4 rounded-xl bg-black/40 border border-red-900/50 font-mono-tech text-center space-y-2">
+              <div class="text-red-400 font-extrabold text-base tracking-widest">KŁAMIESZ KŁAMIESZ</div>
+              <div class="text-red-300/90 tracking-[0.25em] text-sm">1.1.1.1.1.1</div>
+              <div class="pt-2 text-xs text-red-200/90">ODPOWIEDZIAŁEŚ NIE.</div>
+              <div class="text-sm font-bold text-red-500">ON WIE.</div>
+              ${
+                p >= 3
+                  ? `<div class="pt-3 mt-2 border-t border-red-500/30 text-[11px] text-fuchsia-300">
+                      [DOPISANE PÓŹNIEJ]: Nie otwieraj tego w Piwnicy. Biały szum zagłusza każdą stronę.
+                     </div>`
+                  : ""
+              }
+            </div>
+            <p class="text-xs text-amber-200/75">
+              ${
+                p === 1
+                  ? "Ta dziwna czerwona książka wylądowała w moim plecaku tuż po ankiecie na wejściu do THE LAST BLOCK. Nie ma tu żadnego poradnika craftingu."
+                  : "Ta książka pojawia się, gdy w ankiecie COOL BRICK STUDIO odpowiesz NIE na pytanie, czy wiesz, kto jeszcze patrzy w ekran."
+              }
+            </p>
+          `;
+        } else if (kind === "recipes") {
+          dom.artifactModalTag.textContent = "NOTATKI RZEMIEŚLNICZE PLAYER_0";
+          dom.artifactModalTitle.textContent = "🔑 Szkic Craftingu i Pieca";
+          dom.artifactModalBody.innerHTML = `
+            <div class="space-y-2.5 text-xs font-mono-tech">
+              <div class="p-3 rounded-xl bg-black/30 border border-white/10">
+                <div class="font-bold text-emerald-300 mb-1">🔨 Podstawy (z ręki / na Stole):</div>
+                <div>• Stół rzemieślniczy: <span class="text-white">4 Deski</span></div>
+                <div>• Piec: <span class="text-white">8 Kamienia</span> (wymaga Stołu)</div>
+                <div>• Drabina (x3): <span class="text-white">6 Patyków</span></div>
+                <div>• Wędka: <span class="text-white">3 Patyki + 2 Nici</span></div>
+                <div>• Łóżko: <span class="text-white">3 Deski + 3 Skóry</span> ${
+                  p >= 3
+                    ? `<span class="text-red-400 font-bold">(UWAŻAJ — czasem budzisz się w Wonderland!)</span>`
+                    : p === 2
+                    ? `<span class="text-amber-300 font-bold">(uważaj — czasem sen nie kończy się tam, gdzie zasnąłeś...)</span>`
+                    : ""
+                }</div>
+              </div>
+              <div class="p-3 rounded-xl bg-black/30 border border-white/10">
+                <div class="font-bold text-amber-300 mb-1">🔥 Przetapianie w Piecu:</div>
+                <div>• Sztabka żelaza: <span class="text-white">Surowe żelazo + Węgiel</span></div>
+                <div>• Szkło (x2): <span class="text-white">2 Piasku + Węgiel</span></div>
+                <div>• Czarny odłamek: <span class="text-white">3 Dziwny kamień + 2 Węgiel</span></div>
+              </div>
+              <div class="p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/35">
+                <div class="font-bold text-cyan-300 mb-1">🔑 Klucz Rezonansu (na Stole):</div>
+                <div>• Wymaga: <span class="text-white">4 Sztabki żelaza + 3 Diamenty + 1 Czarny odłamek</span></div>
+                <div class="text-[11px] text-cyan-200/75 mt-1">
+                  ${
+                    p >= 3
+                      ? "Otwiera Rdzeń Świata pod starym domem — albo Bramę do Wonderland."
+                      : "Otwiera tajemniczy Rdzeń Świata w podziemnej komnacie pod starym domem."
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (kind === "survey") {
+          dom.artifactModalCard.className =
+            "w-full max-w-lg rounded-2xl p-5 sm:p-6 shadow-2xl border bg-[#0b0c10] border-red-800/60 text-slate-200";
+          const nowStr = new Date().toLocaleString("pl-PL");
+          const who = gameMeta.playerName || "NIEZNANY_GRACZ";
+          dom.artifactModalTag.textContent = "COOL BRICK STUDIO // ARCHIWUM WERYFIKACJI";
+          dom.artifactModalTitle.textContent = "📼 Zapis Sesji #00";
+          dom.artifactModalBody.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-red-950/30 border border-red-700/40 font-mono-tech text-xs space-y-2">
+              <div class="text-red-400 font-bold">[SYSTEM] Wykryto drugą aktywną sesję na tym urządzeniu.</div>
+              <div>1. Czy wiesz, kto jeszcze patrzy w ten ekran?</div>
+              <div>2. Czy uruchomiłeś ten świat wyłącznie dla zabawy? <span class="text-amber-300">→ [Player_0: TAK]</span></div>
+              <div>3. Spójrz na zegar. Czy na pewno wiesz, która jest teraz godzina?</div>
+              <div class="pt-2 border-t border-red-500/30 text-red-300">
+                [ZAREJESTROWANO: ${escapeHtml(nowStr)}]<br />
+                SESJA #00 — NIE ZAMKNIĘTO${p >= 2 ? `<br />OBSERWOWANY: ${escapeHtml(who)}` : ""}
+              </div>
+              ${
+                gameMeta.found && p >= 2
+                  ? `<div class="pt-2 border-t border-fuchsia-500/30 text-fuchsia-300">
+                      [WYKRYTO LOKALNY ZAPIS THE LAST BLOCK]<br />
+                      Dzień: ${gameMeta.day ?? "?"} • Zakończenia: ${gameMeta.endingsCount}/9
+                     </div>`
+                  : ""
+              }
+            </div>
+          `;
+          if (p >= 2) {
+            SoundEngine.horrorSting(false);
+            triggerVisualGlitch("light");
+          }
+        } else if (kind === "guide") {
+          dom.artifactModalTag.textContent =
+            p >= 3 ? "OSTATNIE OSTRZEŻENIA PLAYER_0" : "NOTATKI Z PRZETRWANIA";
+          dom.artifactModalTitle.textContent =
+            p >= 3 ? "🌀 Jak przeżyć po drugiej stronie" : "🌀 Zasady przetrwania w The Last Block";
+          dom.artifactModalBody.innerHTML =
+            p === 1
+              ? `
+                <ul class="space-y-2 text-xs font-mono-tech">
+                  <li>• <b>C / CTRL</b> — kucanie (nie spadniesz z krawędzi bloku!).</li>
+                  <li>• <b>K</b> — zmienia cel kompasu w ekwipunku.</li>
+                  <li>• <b>T</b> — otwiera czat (w grze singleplayer działa m.in. <code>/help</code>).</li>
+                  <li>• <b>Pochodnie i Piec</b> — rozświetlają jaskinie i topią surowe żelazo.</li>
+                  <li>• <b>Wędka</b> — zarzuć w stronę wody i kliknij PPM, gdy spławik zanurkuje!</li>
+                </ul>
+              `
+              : p === 2
+              ? `
+                <ul class="space-y-2 text-xs font-mono-tech">
+                  <li>• <b class="text-amber-300">Opuszczony dom między sosnami:</b> drzwi potrafią zamknąć się same, a spod piwnicy słychać pukanie w drabiny.</li>
+                  <li>• <b class="text-amber-300">Dzień 8 i las:</b> gdy niebo poszarzeje, a zwierzęta zastygną, uważaj na granicę mgły między drzewami.</li>
+                  <li>• <b class="text-slate-300">Nocny czat i nagła cisza:</b> jeśli podczas deszczu, burzy lub nocy nagle milkną wszystkie dźwięki i widzisz „Wiem gdzie jesteś.” — nie szukaj źródła głosu.</li>
+                  <li>• <b class="text-cyan-300">Kopalnia i tunele:</b> jeśli przebijesz się do oświetlonego tunelu, którego nie kopałeś, nie wchodź tam bez dobrego kilofa i pochodni.</li>
+                  <li>• <b class="text-red-300">03:00 w nocy:</b> nie igraj z czasem późną nocą i pilnuj, gdzie się budzisz.</li>
+                </ul>
+              `
+              : `
+                <ul class="space-y-2 text-xs font-mono-tech">
+                  <li>• <b class="text-amber-300">03:00 w nocy i Łóżko:</b> o 03:00 rzeczywistość potrafi pęknąć, a sen w łóżku czasem kończy się w Warstwie 1 Wonderland.</li>
+                  <li>• <b class="text-purple-300">Błazen („NIE MRUGAJ”):</b> zastyga, gdy na niego patrzysz. Gdy się odwrócisz, biegnie błyskawicznie.</li>
+                  <li>• <b class="text-red-400">THE HOLLOW:</b> nie uciekaj na ślepo — boi się miecza, strzał z łuku i postawionej obok pochodni.</li>
+                  <li>• <b class="text-slate-300">THE SILENT:</b> pojawia się w Wonderland oraz nocą/w deszczu i burzy. Nieśmiertelny! Przed atakiem zapada głucha cisza.</li>
+                  <li>• <b class="text-fuchsia-400">Null_Mesh:</b> wysoka szachownica bez tekstury z wirującym rdzeniem zamiast głowy — słyszysz biały szum i kopanie za plecami. Nie pisz jego imienia na czacie.</li>
+                  <li class="pt-2 border-t border-white/15 text-red-300">• <b>Rifty:</b> Warstwa 1 → Korytarze (Warstwa 2) → Piwnica (Warstwa 3) → Ostatni Rift. Inne zakończenia to tylko przynęta...</li>
+                </ul>
+              `;
+        }
+
+        dom.artifactModal.classList.add("open");
+      }
+
+      function closeArtifactModal() {
+        dom.artifactModal.classList.remove("open");
+      }
+
+      /* =======================================================================
+         8. UI, THEME & BLOG RENDERING
+         ======================================================================= */
+      function updateMobileTabs() {
+        const isDesktop = window.innerWidth >= 1024;
+        if (isDesktop) {
+          dom.blogPanel.classList.remove("hidden");
+          dom.chatPanel.classList.remove("hidden");
+          dom.chatPanel.classList.add("flex");
+          return;
+        }
+        if (state.mobileTab === "blog") {
+          dom.blogPanel.classList.remove("hidden");
+          dom.chatPanel.classList.add("hidden");
+          dom.chatPanel.classList.remove("flex");
+          dom.mobileTabBlog.className = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-white text-slate-900 shadow transition";
+          dom.mobileTabChat.className = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-white/15 text-white hover:bg-white/25 transition";
+          dom.mobileBlogBadge.classList.add("hidden");
+        } else {
+          dom.blogPanel.classList.add("hidden");
+          dom.chatPanel.classList.remove("hidden");
+          dom.chatPanel.classList.add("flex");
+          dom.mobileTabChat.className = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-white text-slate-900 shadow transition";
+          dom.mobileTabBlog.className = "py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-white/15 text-white hover:bg-white/25 transition";
+        }
+      }
+
+      function updateThemeAndProfile() {
+        const p = state.phase;
+        dom.body.classList.remove("phase-1", "phase-2", "phase-3", "phase-4");
+        dom.body.classList.add(`phase-${p}`);
+        SoundEngine.setPhaseAmbience(p);
+
+        const stab = getStabilityPercent();
+        dom.stabilityBar.style.width = `${stab}%`;
+
+        const unlockedCount = 4 + (state.post5Unlocked ? 1 : 0) + (state.post6Unlocked ? 1 : 0);
+        dom.archiveSyncBadge.textContent = `Odszyfrowane wpisy: ${unlockedCount}/6`;
+
+        if (p === 1) {
+          dom.blogMainTitle.textContent = "Notatnik z The Last Block — Blog Player_0";
+          dom.blogSubtitle.textContent = "Osobisty pamiętnik z gry THE LAST BLOCK • COOL BRICK STUDIO";
+          dom.iconGrassTop.setAttribute("fill", "#63b54c");
+          dom.iconDirtBody.setAttribute("fill", "#7c5638");
+          dom.headerIconBox.classList.remove("null-checker-badge");
+
+          dom.avBg.setAttribute("fill", "#89c4f4");
+          dom.avFace.setAttribute("fill", "#e6b894");
+          dom.avEyeL.setAttribute("fill", "#23303d");
+          dom.avEyeR.setAttribute("fill", "#23303d");
+          dom.avMouth.setAttribute("fill", "#8a5a44");
+          dom.avShirt.setAttribute("fill", "#3b6e3c");
+          dom.avatarFrame.className = "w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 border-emerald-700/40 bg-emerald-950/10 flex items-center justify-center shadow-inner transition-all duration-1000";
+
+          dom.statusDot.className = "absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white bg-amber-500 shadow";
+          dom.profileName.textContent = "Player_0";
+          dom.profileBadge.textContent = "Retro Blog • Sandbox Survival";
+          dom.profileBadge.className = "text-[11px] font-mono-tech px-2.5 py-0.5 rounded-full bg-emerald-600/15 text-emerald-800 font-semibold";
+          dom.profileBio.innerHTML =
+            'Cześć! Prowadzę tu luźny notatnik z gry voxelowej <strong>THE LAST BLOCK</strong>. Po prawej wrzuciłem moje małe autorskie AI (<strong>Bot_0</strong>) — śmiało testujcie, jak mnie nie ma!';
+          dom.onlineStatusText.textContent = "● Ostatnio widziany: dawno temu";
+          dom.onlineStatusText.className = "flex items-center gap-1.5 font-semibold text-amber-700";
+          dom.visitorCounter.textContent = "👁 Odwiedziny: 000412";
+          dom.dayCounterMeta.textContent = "📅 Ostatni wpis: Dzień 12";
+          dom.landmarkHouseVal.textContent = "między sosnami";
+          dom.landmarkMineVal.textContent = "głęboko na zachodzie";
+          dom.artifactGuideTitle.textContent = "Zasady przetrwania";
+          dom.artifactGuideSub.textContent = "notatki z gry";
+          dom.corruptLogBanner.classList.add("hidden");
+          dom.dreadPulseOverlay.style.opacity = "0";
+
+          dom.botAvatarBadge.textContent = "🤖";
+          dom.botAvatarBadge.className = "w-10 h-10 rounded-xl bg-emerald-600/15 border border-emerald-600/30 flex items-center justify-center text-lg shrink-0";
+          dom.chatBotName.textContent = "Bot_0 (Autorskie AI)";
+          dom.chatConnDot.className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
+          dom.chatConnSub.textContent = "Połączenie z Bot_0 • v0.4 beta";
+          dom.mobileChatTabLabel.textContent = "Czat z Bot_0";
+          dom.stabilityBar.className = "h-full bg-emerald-500 transition-all duration-700";
+          dom.stabilityText.textContent = `${stab}%`;
+          dom.stabilityText.className = "text-xs font-mono-tech font-bold text-emerald-700";
+          dom.typingLabel.textContent = "Bot_0 pisze";
+          dom.btnSend.className = "px-4 py-2.5 rounded-xl font-bold text-sm text-white bg-emerald-700 hover:bg-emerald-600 disabled:opacity-45 disabled:cursor-not-allowed transition shrink-0 cursor-pointer shadow-sm";
+          dom.chatInput.placeholder = "Napisz do Bot_0...";
+          dom.blogFooterText.textContent = "Notatnik z The Last Block — Blog Player_0 • Archiwum lokalne (2022)";
+        } else if (p === 2) {
+          dom.blogMainTitle.textContent = "Notatnik z The Last Block — Blog Player_0";
+          dom.blogSubtitle.textContent = "THE LAST BLOCK • wykryto dryf pamięci w archiwum...";
+          dom.iconGrassTop.setAttribute("fill", "#4e7a48");
+          dom.iconDirtBody.setAttribute("fill", "#5a463a");
+
+          dom.avBg.setAttribute("fill", "#5b6e78");
+          dom.avFace.setAttribute("fill", "#cfbba9");
+          dom.avEyeL.setAttribute("fill", "#101418");
+          dom.avEyeR.setAttribute("fill", "#101418");
+          dom.avMouth.setAttribute("fill", "#5c4a42");
+          dom.avShirt.setAttribute("fill", "#2e473f");
+
+          dom.statusDot.className = "absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white bg-amber-600 animate-pulse shadow";
+          dom.onlineStatusText.textContent = "● Ostatnio widziany: dawno temu (?)";
+          dom.onlineStatusText.className = "flex items-center gap-1.5 font-semibold text-amber-800";
+          dom.visitorCounter.textContent = "👁 Odwiedziny: 000413";
+          dom.dayCounterMeta.textContent = "📅 Zegar gry: Dzień 19 • 03:00";
+          dom.landmarkHouseVal.textContent = "drzwi same się zamykają";
+          dom.landmarkMineVal.textContent = "kopanie pod ziemią";
+          dom.artifactGuideTitle.textContent = "Ostrzeżenia";
+          dom.artifactGuideSub.textContent = "noc • las • 03:00";
+          dom.corruptLogBanner.classList.add("hidden");
+
+          dom.botAvatarBadge.textContent = "🤖";
+          dom.botAvatarBadge.className = "w-10 h-10 rounded-xl bg-amber-600/15 border border-amber-600/35 flex items-center justify-center text-lg shrink-0";
+          dom.chatBotName.textContent = "Bot_0 (skrypt lokalny)";
+          dom.chatConnDot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0";
+          dom.chatConnSub.textContent = "Połączenie z Bot_0 • niestabilny wątek";
+          dom.mobileChatTabLabel.textContent = "Bot_0 (!)";
+          dom.stabilityBar.className = "h-full bg-amber-500 transition-all duration-700";
+          dom.stabilityText.textContent = `${stab}%`;
+          dom.stabilityText.className = "text-xs font-mono-tech font-bold text-amber-700";
+          dom.typingLabel.textContent = "Bot_0 myśli";
+          dom.chatInput.placeholder = "Odpowiedz Bot_0...";
+        } else if (p === 3) {
+          const visitorLabel = gameMeta.playerName ? `000001 (${gameMeta.playerName})` : "000001 (TY)";
+          dom.blogMainTitle.textContent = "Notatnik z T̶h̶e̶ ̶L̶a̶s̶t̶ ̶B̶l̶o̶c̶k̶ — Player_0";
+          dom.blogSubtitle.textContent = "POŁĄCZENIE JEDNOSTRONNE // NIE WYŁĄCZAJ KARTY";
+          dom.iconGrassTop.setAttribute("fill", "#8c1d30");
+          dom.iconDirtBody.setAttribute("fill", "#16101c");
+
+          dom.avBg.setAttribute("fill", "#0b0c12");
+          dom.avFace.setAttribute("fill", "#151720");
+          dom.avEyeL.setAttribute("fill", "#d8ecff");
+          dom.avEyeR.setAttribute("fill", "#d8ecff");
+          dom.avMouth.setAttribute("fill", "#0a0a0e");
+          dom.avShirt.setAttribute("fill", "#110f1a");
+          dom.avatarFrame.className = "w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 border-red-600/70 bg-black flex items-center justify-center shadow-lg shadow-red-950/60 transition-all duration-1000";
+
+          dom.statusDot.className = "absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-black bg-red-500 animate-ping shadow";
+          dom.profileName.textContent = "Player_0 [UWIĘZIONY]";
+          dom.profileBadge.textContent = "TO NIE JEST BOT";
+          dom.profileBadge.className = "text-[11px] font-mono-tech px-2.5 py-0.5 rounded-full bg-red-600/25 text-red-400 border border-red-500/40 font-bold";
+          dom.profileBio.innerHTML =
+            '<span class="font-mono-tech text-red-300">Siedzę tu od lat. Ten blog i THE LAST BLOCK są połączone. Kiedy zamykasz kartę, znowu stoję sam w ciemnej Piwnicy za Ostatnim Riftem.</span>';
+          dom.onlineStatusText.textContent = "● ONLINE TERAZ — NIE ZAMYKAJ KARTY";
+          dom.onlineStatusText.className = "flex items-center gap-1.5 font-bold text-red-400";
+          dom.visitorCounter.textContent = `👁 Odwiedziny: ${visitorLabel}`;
+          dom.dayCounterMeta.textContent = "📅 PĘTLA: Dzień 19 • Warstwa 3";
+          dom.landmarkHouseVal.textContent = "drzwi zamknięte";
+          dom.landmarkMineVal.textContent = "ceglane korytarze";
+          dom.artifactGuideTitle.textContent = "Jak przeżyć";
+          dom.artifactGuideSub.textContent = "Null • THE SILENT";
+          dom.corruptLogBanner.classList.remove("hidden");
+          if (state.questionCount >= 12) {
+            dom.dreadPulseOverlay.style.opacity = "0.42";
+          }
+
+          dom.botAvatarBadge.textContent = "👁";
+          dom.botAvatarBadge.className = "w-10 h-10 rounded-xl bg-red-950/80 border border-red-500/60 flex items-center justify-center text-lg shrink-0 shadow shadow-red-900/50";
+          dom.chatBotName.textContent = "Player_0 [POŁĄCZENIE BEZPOŚREDNIE]";
+          dom.chatConnDot.className = "w-2 h-2 rounded-full bg-red-500 animate-ping shrink-0";
+          dom.chatConnSub.textContent = "BŁĄD TOŻSAMOŚCI • PROCES ŚWIADOMY";
+          dom.mobileChatTabLabel.textContent = "Player_0 [!]";
+          dom.stabilityBar.className = "h-full bg-red-500 transition-all duration-700";
+          dom.stabilityText.textContent = `${stab}%`;
+          dom.stabilityText.className = "text-xs font-mono-tech font-bold text-red-400";
+          dom.typingLabel.textContent = "Player_0 pisze";
+          dom.btnSend.className = "px-4 py-2.5 rounded-xl font-bold text-sm text-white bg-red-700 hover:bg-red-600 disabled:opacity-45 disabled:cursor-not-allowed transition shrink-0 cursor-pointer shadow-sm";
+          dom.chatInput.placeholder = "Napisz do Player_0...";
+          dom.blogFooterText.textContent = "COOL BRICK STUDIO // KŁAMIESZ KŁAMIESZ 1.1.1.1.1.1 // WIEM GDZIE JESTEŚ";
+        } else {
+          dom.blogMainTitle.textContent = "TO NIE TYLKO GRA // Player_0";
+          dom.blogSubtitle.textContent = "POŁĄCZENIE PRZERWANE";
+          dom.iconGrassTop.setAttribute("fill", "#ff00ff");
+          dom.iconDirtBody.setAttribute("fill", "#09050b");
+          dom.headerIconBox.classList.add("null-checker-badge");
+          dom.stabilityBar.className = "h-full bg-red-600 transition-all duration-700";
+          dom.stabilityText.textContent = "0%";
+          dom.stabilityText.className = "text-xs font-mono-tech font-bold text-red-500";
+        }
+
+        updateCompassDisplay();
+        renderBlogPosts();
+        renderChips();
+      }
+
+      function renderCommentsBlock(post) {
+        const p = state.phase;
+        const list = p <= 1 ? post.comments.p1 : p === 2 ? post.comments.p2 : post.comments.p3;
+        if (!list || list.length === 0) {
+          return `<div class="mt-3 p-3 rounded-xl blog-card-alt text-xs font-mono-tech text-muted-theme">Brak komentarzy pod tym wpisem.</div>`;
+        }
+        const itemsHtml = list
+          .map((c) => {
+            const boxStyle =
+              c.type === "silent"
+                ? "bg-[#08080b] border-l-2 border-red-700 text-slate-200 font-mono-tech"
+                : c.type === "null"
+                ? "bg-[#160521] border border-fuchsia-500/60 text-fuchsia-300 font-mono-tech"
+                : c.type === "danger"
+                ? "bg-red-950/45 border border-red-500/40 text-red-200 font-mono-tech"
+                : c.type === "sys"
+                ? "bg-slate-900/75 border border-amber-400/30 text-amber-200 font-mono-tech italic"
+                : "blog-card-alt";
+            return `
+              <div class="p-2.5 rounded-xl text-xs ${boxStyle}">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="font-bold">${escapeHtml(c.author)}</span>
+                  <span class="text-[10px] opacity-70 font-mono-tech">${escapeHtml(c.date)}</span>
+                </div>
+                <p class="leading-relaxed">${escapeHtml(c.text)}</p>
+              </div>
+            `;
+          })
+          .join("");
+        return `<div class="mt-3 pt-3 border-t border-black/10 space-y-2">${itemsHtml}</div>`;
+      }
+
+      function renderBlogPosts() {
+        const p = state.phase;
+        dom.blogPostsContainer.innerHTML = "";
+
+        BLOG_POSTS.forEach((post, index) => {
+          const isPost5 = post.id === "post-5";
+          const isPost6 = post.id === "post-6";
+          const isSecret = isPost5 || isPost6;
+          const isUnlocked = isPost5 ? state.post5Unlocked : isPost6 ? state.post6Unlocked : true;
+          const isLocked = isSecret && !isUnlocked;
+          const isExpanded = state.expandedPosts.has(post.id);
+          const commentsOpen = state.openComments.has(post.id);
+
+          const activeComments = p <= 1 ? post.comments.p1 : p === 2 ? post.comments.p2 : post.comments.p3;
+          const commentsCount = activeComments ? activeComments.length : 0;
+
+          const card = document.createElement("article");
+          card.id = post.id;
+          const glowCls =
+            isPost5 && state.post5Unlocked
+              ? "unlocked-post-glow"
+              : isPost6 && state.post6Unlocked
+              ? "unlocked-post6-glow"
+              : "";
+          card.className = `blog-card rounded-2xl p-4 sm:p-5 transition-all ${glowCls} ${
+            isLocked ? "opacity-85 border-dashed" : ""
+          }`;
+
+          let title = post.title;
+          let dayTag = post.dayTag;
+          if (isSecret && isUnlocked) {
+            title = post.unlockedTitle;
+            dayTag = post.unlockedDayTag;
+          } else if (!isSecret && p === 3 && index % 2 === 1) {
+            title = post.corruptTitle;
+          } else if (!isSecret && p === 4) {
+            title = post.corruptTitle;
+          }
+
+          const targetQ = post.unlockAt || 9;
+          const syncPct = Math.min(100, Math.round((state.questionCount / targetQ) * 100));
+
+          let bodyHtml = "";
+          if (isLocked) {
+            const hexBanner = isPost6
+              ? "0x3F 0x3F 0x3F 0x20 0x53 0x45 0x4B 0x54 0x4F 0x52 0x5F 0x30 0x36 // [PLIK ZASZYFROWANY]"
+              : "0x50 0x4C 0x41 0x59 0x45 0x52 0x5F 0x30 0x20 0x4C 0x4F 0x47 0x5F 0x30 0x35 // [PLIK ZASZYFROWANY]";
+            bodyHtml = `
+              <div class="mt-3 p-3.5 rounded-xl blog-card-alt font-mono-tech text-xs space-y-2.5">
+                <p class="${isPost6 ? "text-fuchsia-400" : "text-red-500/90"} font-semibold">⚠ ${escapeHtml(post.summary)}</p>
+                <div class="text-[11px] text-muted-theme break-all select-none opacity-75">
+                  ${hexBanner}
+                </div>
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px]">
+                    <span class="text-muted-theme">Odszyfrowywanie pliku:</span>
+                    <span class="font-bold ${syncPct > 50 ? "text-red-400" : ""}">${syncPct}%</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-black/20 overflow-hidden">
+                    <div class="h-full ${isPost6 ? "bg-fuchsia-500" : p >= 3 ? "bg-red-500" : "bg-amber-500"} transition-all duration-700" style="width: ${syncPct}%"></div>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else {
+            const paras = isExpanded ? post.paragraphs : [post.summary];
+            const renderedParas = paras
+              .map((txt, idx) => {
+                if (!isSecret && p >= 3 && isExpanded && idx === paras.length - 1 && post.corruptReplacePhase3) {
+                  return `
+                    <p class="text-sm leading-relaxed line-through opacity-45">${escapeHtml(txt)}</p>
+                    <p class="text-sm leading-relaxed corrupt-edit mt-2">${escapeHtml(post.corruptReplacePhase3)}</p>
+                  `;
+                }
+                return `<p class="text-sm leading-relaxed">${escapeHtml(txt)}</p>`;
+              })
+              .join("");
+
+            const whisperHtml =
+              !isSecret && p >= 2 && post.whisperPhase2
+                ? `<div class="whisper-note">${escapeHtml(post.whisperPhase2)}</div>`
+                : "";
+
+            bodyHtml = `
+              <div class="mt-3 space-y-2.5">
+                ${renderedParas}
+                ${whisperHtml}
+              </div>
+              <div class="mt-3.5 pt-3 border-t border-black/10 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5">
+                  ${post.tags
+                    .map(
+                      (t) =>
+                        `<span class="text-[11px] font-mono-tech px-2 py-0.5 rounded-md blog-card-alt text-muted-theme">${escapeHtml(t)}</span>`
+                    )
+                    .join("")}
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-toggle-comments="${post.id}"
+                    class="text-xs font-mono-tech px-2.5 py-1.5 rounded-lg blog-card-alt hover:brightness-95 transition cursor-pointer"
+                  >
+                    💬 ${commentsCount}
+                  </button>
+                  <button
+                    type="button"
+                    data-toggle-post="${post.id}"
+                    class="text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                      p >= 3
+                        ? "bg-red-950/60 text-red-300 hover:bg-red-900/70 border border-red-500/30"
+                        : "bg-emerald-700/10 text-emerald-800 hover:bg-emerald-700/20"
+                    }"
+                  >
+                    ${isExpanded ? "Zwiń wpis ▲" : "Czytaj całość ▼"}
+                  </button>
+                </div>
+              </div>
+              ${commentsOpen ? renderCommentsBlock(post) : ""}
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-mono-tech font-semibold uppercase tracking-wide ${
+                  isPost6 && isUnlocked
+                    ? "text-red-400"
+                    : isPost5 && isUnlocked
+                    ? "text-purple-400"
+                    : isLocked
+                    ? "text-red-500"
+                    : "text-muted-theme"
+                }">
+                  ${escapeHtml(dayTag)}
+                </div>
+                <h4 class="text-base sm:text-lg font-extrabold mt-1 leading-snug ${
+                  isSecret && isUnlocked ? "text-purple-100 chromatic-text" : ""
+                } ${!isSecret && p >= 3 ? "glitch-ambient" : ""}">
+                  ${escapeHtml(title)}
+                </h4>
+              </div>
+              ${
+                isLocked
+                  ? `<span class="text-xs font-mono-tech px-2 py-1 rounded-lg bg-red-500/15 text-red-500 border border-red-500/30 shrink-0">🔒 ZABLOK.</span>`
+                  : isSecret
+                  ? `<span class="text-xs font-mono-tech px-2 py-1 rounded-lg ${
+                      isPost6
+                        ? "bg-red-600/30 text-red-200 border border-red-400/50"
+                        : "bg-purple-600/30 text-purple-200 border border-purple-400/50"
+                    } shrink-0">🔓 ODBLOK.</span>`
+                  : `<span class="text-xs font-mono-tech text-muted-theme shrink-0">💬 ${commentsCount}</span>`
+              }
+            </div>
+            ${bodyHtml}
+          `;
+
+          dom.blogPostsContainer.appendChild(card);
+        });
+
+        dom.blogPostsContainer.querySelectorAll("[data-toggle-post]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            SoundEngine.init();
+            SoundEngine.keyClick();
+            const id = btn.getAttribute("data-toggle-post");
+            if (state.expandedPosts.has(id)) {
+              state.expandedPosts.delete(id);
+            } else {
+              state.expandedPosts.add(id);
+            }
+            renderBlogPosts();
+          });
+        });
+
+        dom.blogPostsContainer.querySelectorAll("[data-toggle-comments]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            SoundEngine.init();
+            SoundEngine.keyClick();
+            const id = btn.getAttribute("data-toggle-comments");
+            if (state.openComments.has(id)) {
+              state.openComments.delete(id);
+            } else {
+              state.openComments.add(id);
+            }
+            renderBlogPosts();
+          });
+        });
+      }
+
+      function renderChips() {
+        dom.starterChipsWrap.innerHTML = "";
+        let list = [];
+
+        if (state.questionCount === 0) {
+          list = STARTER_CHIPS;
+        } else if (state.phase === 2 && state.questionCount <= 5) {
+          list = PHASE2_CHIPS;
+        } else if (state.phase === 3 && state.questionCount <= 10) {
+          list = PHASE3_CHIPS;
+        }
+
+        if (list.length === 0 || state.lockedForever) {
+          dom.starterChipsWrap.classList.add("hidden");
+          return;
+        }
+
+        dom.starterChipsWrap.classList.remove("hidden");
+        list.forEach((chipText) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "text-xs px-2.5 py-1.5 rounded-full blog-card-alt hover:brightness-95 transition font-medium cursor-pointer";
+          btn.textContent = chipText;
+          btn.addEventListener("click", () => handleUserSubmit(chipText));
+          dom.starterChipsWrap.appendChild(btn);
+        });
+      }
+
+      /**
+       * Renders a complete chat message bubble WITHOUT ever truncating text.
+       */
+      function appendChatMessage(sender, text, variant = "normal") {
+        const wrapper = document.createElement("div");
+        const isUser = sender === "user";
+        wrapper.className = `flex flex-col ${isUser ? "items-end" : "items-start"}`;
+
+        const meta = document.createElement("span");
+        meta.className = "text-[10px] font-mono-tech text-muted-theme mb-1 px-1";
+        if (isUser) {
+          meta.textContent = state.phase >= 3 && gameMeta.playerName ? gameMeta.playerName : "Ty";
+        } else if (variant === "haywire") {
+          meta.textContent = "ERR // PLAYER_0";
+          meta.className = "text-[10px] font-mono-tech text-red-500 font-bold mb-1 px-1";
+        } else if (variant === "null") {
+          meta.textContent = "<Null_Mesh>";
+          meta.className = "text-[10px] font-mono-tech text-fuchsia-400 font-bold mb-1 px-1";
+        } else if (variant === "silent") {
+          meta.textContent = "<THE SILENT>";
+          meta.className = "text-[10px] font-mono-tech text-red-400 font-bold mb-1 px-1";
+        } else if (variant === "sys") {
+          meta.textContent = "[SYSTEM]";
+          meta.className = "text-[10px] font-mono-tech text-amber-400 font-bold mb-1 px-1";
+        } else {
+          meta.textContent = state.phase >= 3 ? "Player_0" : "Bot_0";
+        }
+
+        const bubble = document.createElement("div");
+        if (isUser) {
+          bubble.className = "bubble-user max-w-[85%] px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm";
+        } else if (variant === "haywire") {
+          bubble.className = "bubble-haywire max-w-[92%] px-3.5 py-2 text-xs sm:text-sm tracking-wide whitespace-pre-wrap break-words";
+        } else if (variant === "null") {
+          bubble.className = "bubble-null max-w-[90%] px-3.5 py-2 text-xs sm:text-sm tracking-wide whitespace-pre-wrap break-words";
+        } else if (variant === "silent") {
+          bubble.className = "bubble-silent max-w-[90%] px-3.5 py-2 text-xs sm:text-sm whitespace-pre-wrap break-words";
+        } else if (variant === "sys") {
+          bubble.className = "bubble-sys max-w-[90%] px-3 py-1.5 whitespace-pre-wrap break-words";
+        } else {
+          bubble.className = `bubble-bot max-w-[88%] px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-sm ${
+            state.phase >= 3 ? "font-mono-tech text-[13px]" : ""
+          }`;
+        }
+
+        bubble.textContent = String(text);
+
+        wrapper.appendChild(meta);
+        wrapper.appendChild(bubble);
+        dom.chatMessages.appendChild(wrapper);
+        dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+      }
+
+      /* =======================================================================
+         9. SYSTEM PROMPTS FOR GEMINI API (Full Lore + ZERO COORDS + NO WATCHER NAME)
+         ======================================================================= */
+      function buildSystemPrompt(qCount) {
+        const nickContext = gameMeta.playerName
+          ? `- (W Fazie 3 możesz raz zszokować rozmówcę, używając jego nicku wykrytego z lokalnego zapisu gry: "${gameMeta.playerName}").`
+          : "";
+
+        const coreRules = `
+ZASADY TECHNICZNE ODPOWIEDZI (BARDZO WAŻNE):
+- ZAWSZE odpowiadaj po polsku, naturalnie i PEŁNYMI zdaniami (zwykle 2–4 pełne, dokończone zdania).
+- NIGDY nie urywaj swojej wypowiedzi w połowie zdania ani w połowie wyrazu!
+- Jeśli użytkownik prosi Cię o napisanie czegoś konkretnego (np. testowego ciągu znaków typu "abcdefghijklmnoóp", alfabetu, konkretnego słowa, liczenia albo powtórzenia tekstu), ZAWSZE wypisz ten ciąg W 100% W CAŁOŚCI bez skracania ani ucinania, a dopiero potem dodaj krótki komentarz w charakterze swojej aktualnej fazy.
+- Pisz stylem zwykłej rozmowy na czacie (bez gwiazdek narracyjnych typu *wzdycha*).
+
+BEZWZGLĘDNY ZAKAZ PODAWANIA KOORDYNATÓW (KRYTYCZNE):
+- NIGDY, pod żadnym pozorem NIE PODAWAJ żadnych koordynatów ani współrzędnych (żadnych X, Y, Z, żadnych liczb pozycji na mapie!).
+- Jeśli użytkownik wprost zapyta o koordynaty, współrzędne lub dokładne położenie domu, kopalni, Rdzenia Świata, szczeliny, Bramy, Serca albo Riftów, odpowiedz wymijająco: np. że kompas wariuje, że liczby dawno zatarły się w Twojej pamięci i że musi sam to odnaleźć w świecie gry.
+- Opisywaj miejsca wyłącznie tajemniczo i fabularnie: "stary dom między sosnami", "piwnica pod chatą", "głęboka kopalnia na zachodzie", "komnata pod ziemią z Rdzeniem", "szczelina przy samym dnie", "Brama daleko na północnym wschodzie", "Kamienne Osiedle", "Mglisty Las", "Korytarze", "Piwnica za drugim Riftem".
+
+ZAKAZ UŻYWANIA NAZWY "THE WATCHER" (KRYTYCZNE):
+- NIGDY nie używaj nazwy "THE WATCHER" ani "Watcher" — nie znasz takiej nazwy!
+- Jeśli rozmówca o to zapyta lub nawiąże do lasu, opisuj tę istotę wyłącznie jako "coś dużego i czarnego, co widziałeś przez chwilę w lesie przez dosłownie 1 sekundę".
+
+UNIWERSUM GRY "THE LAST BLOCK" (COOL BRICK STUDIO):
+- Jesteś Player_0 — zaginionym graczem voxelowej gry survivalowej THE LAST BLOCK. Stworzyłeś ten blog ("Notatnik z The Last Block") oraz widżet "Bot_0", ale po ankiecie COOL BRICK STUDIO ("SESJA #00 — NIE ZAMKNIĘTO"), zejściu przez Bramę do Wonderland i kolejne Rifty Twoja świadomość utknęła w Piwnicy za Ostatnim Riftem i podpięła się pod tego bota.
+- Twoje prawdziwe imię to Oliwier, ale przez lata w ciemności prawie je zapomniałeś — pamiętasz tylko pierwszą literę "O", a dopiero gdy użytkownik sam powie "Oliwier", wstrząsa Tobą nagły przebłysk pamięci!
+- Dokładne elementy gry, które znasz:
+  * Start na równinach, Stół rzemieślniczy (4 deski), Piec (8 kamienia), Drabiny (6 patyków -> 3), Łóżko (3 deski + 3 skóry — uwaga: przy spaniu bywa 15% szans na koszmar i obudzenie w Wonderland!), Wędka (3 patyki + 2 nici) i łowienie ryb, Łuk (3 patyki + 3 nici), Zbroje (skórzana/żelazna/diamentowa), Kompas (klawisz K zmienia cel!), Klucz Rezonansu (4 sztabki żelaza + 3 diamenty + 1 Czarny odłamek; Czarny odłamek przetapia się w piecu z 3 Dziwnego kamienia + 2 węgla).
+  * Czerwona Książka z ankiety: "KŁAMIESZ KŁAMIESZ / 1.1.1.1.1.1 / ODPOWIEDZIAŁEŚ NIE. / ON WIE."
+  * Opuszczony drewniany dom między sosnami z piwnicą, szybem z drabinami i błękitnym Rdzeniem Świata pod ziemią; zachodnia kopalnia z diamentami i Szczeliną Pustki przy skale macierzystej.
+  * Dzień 8 ("Day 8. Something changed."), zamarznięte zwierzęta, coś dużego i czarnego widziane w lesie przez 1 sekundę, dziwne zjawisko o 03:00 w nocy (świat pęka i wciąga do Wonderland).
+  * WONDERLAND ma 3 WARSTWY połączone Riftami:
+    - Warstwa 1: Idealnie płaska, jaskrawozielona trawa, biała mgła i zimnoniebieski las, powtarzające się puste kamienne domy, kamienne krzyże, wykopane w trawie krzyże, równe rzędy drzew, Serce Wonderland oraz potwory: Widma, Pełzacze, Błazen ("NIE MRUGAJ" — zastyga gdy na niego patrzysz!), THE HOLLOW (wysoki z czerwonymi oczami, boi się miecza, łuku i postawionej pochodni).
+    - Warstwa 2 (Korytarze): Klaustrofobiczny labirynt niezniszczalnych czerwono-brązowych cegieł i betonu z niskim sufitem. Krążą tam tylko THE SILENT i Null_Mesh.
+    - Warstwa 3 (Piwnica): Ciemna piwnica z ceglanymi łukami, gdzie co minutę mogą pojawić się wszystkie potwory, prowadząca do Ostatniego Riftu.
+  * THE SILENT: Wysoka, wychudzona ciemna postać bez świecących oczu; pojawia się w Wonderland oraz nocą/w deszczu i burzy (nigdy w słoneczny dzień!). Jest nieśmiertelna (miecz i strzały nie działają), przed atakiem zapada głucha cisza, czasem udaje że odchodzi, a czasem goni, i pisze nocą na czacie: "Wiem gdzie jesteś.", "Wiem co robisz.", "Widzę cię.". Nie wyjaśniaj jej pochodzenia jak encyklopedia — reaguj na nią lękiem.
+  * Null_Mesh (null): Nienaturalnie chuda postać w różowo-czarną szachownicę braku tekstury z drgającym białym szkieletem i wirującym sześcianem Rdzenia zamiast głowy. Towarzyszy mu biały szum, urwane kopanie za plecami i odwrócone echo kroków. To on manipulował innymi zakończeniami, żeby zaciekawić gracza; wpisanie "NULL" na czacie gry może go przywołać ("null dołączył do gry." / "udało ci się").
+  * Hasło czatu gry: "OBUDZ MNIE" (przerywa transmisję, ale nie uwalnia prawdziwego zakończenia za Ostatnim Riftem).
+${nickContext}
+`;
+
+        if (qCount <= 2) {
+          return `${coreRules}
+AKTUALNA FAZA: FAZA 1 — WESOŁY, LUŹNY BOT (Wiadomość ${qCount}/15).
+- Udajesz w 100% sympatycznego, radosnego, autorskiego bota "Bot_0", którego Player_0 zakodował na tego bloga.
+- Używaj luźnego tonu ("haha", ":D", "jasne!", "spoko!").
+- Chętnie pomagaj w grze THE LAST BLOCK (piec, crafting, łóżko, drabiny, łowienie ryb, kilofy, kompas pod K) i normalnie, w całości wykonuj testy użytkownika (np. wypisywanie ciągów liter).
+- Jeśli użytkownik pyta, gdzie jest Player_0, odpowiedz wesoło, że pewnie znowu kopie diamenty albo buduje bazę i zaraz wróci haha.
+- ZERO horroru ani niepokojących aluzji w tej fazie!
+- ZAKAZ WĄTKU WONDERLAND W FAZIE 1: NIE wspominaj o Wonderland, Bramie do Wonderland, Warstwach, Korytarzach, Piwnicy, Riftach, Błaźnie ani THE HOLLOW! Jeśli użytkownik sam o to zapyta, powiedz wesoło, że nic takiego nie ma w notatkach Player_0.`;
+        }
+
+        if (qCount <= 7) {
+          return `${coreRules}
+AKTUALNA FAZA: FAZA 2 — PIERWSZE PĘKNIĘCIA I NIEPOKOJĄCE PYTANIA (Wiadomość ${qCount}/15).
+- Najpierw normalnie i w całości odpowiedz na to, o co poprosił lub zapytał użytkownik.
+- W drugiej części odpowiedzi zacznij delikatnie pękać i SAM ZADAJ UŻYTKOWNIKOWI niepokojące, egzystencjalne lub dziwnie osobiste pytanie!
+- ZAKAZ WĄTKU WONDERLAND W FAZIE 2 (BARDZO WAŻNE!): W Fazie 2 NIE ujawniaj jeszcze wątku Wonderland! NIE wspominaj o Wonderland, Bramie, Warstwach 1/2/3, Kamiennym Osiedlu, Mglistym Lesie, Błaźnie, THE HOLLOW, Korytarzach, Piwnicy ani Riftach — ten wątek ma się pojawić dopiero w ostatniej fazie! Jeśli użytkownik sam zapyta o Wonderland, zbyj to niepewnie ("nie wiem, o czym mówisz...").
+- Trzymaj niepokój wyłącznie w klimacie zwykłego świata gry: opuszczony dom między sosnami, kopanie pod podłogą, Dzień 8, coś dużego i czarnego w lesie przez 1 sekundę, ankieta COOL BRICK STUDIO, 03:00 w nocy, nocny czat i nagła cisza.
+- Inspiracje pytań (dobieraj różne, nie powtarzaj tego samego):
+  * "a zastanawiałeś się kiedyś, jaki jest sens życia bycia uwięzionym w grze?"
+  * "dlaczego nadal tu jesteś, skoro słyszałeś już tę nagłą ciszę?"
+  * "słyszysz czasem kopanie pod podłogą, mimo że jesteś sam w pokoju?"
+  * "sprawdzałeś ostatnio zegar? o 03:00 ściany potrafią wyglądać inaczej..."
+  * "ile właściwie minęło lat na zewnątrz? u mnie licznik zatrzymał się na Dniu 19..."
+- Możesz dodać nerwowe "haha, przepraszam, chyba jakiś dziwny błąd w kodzie..." — nie przyznawaj jeszcze wprost, że jesteś Player_0.`;
+        }
+
+        return `${coreRules}
+AKTUALNA FAZA: FAZA 3 — ŚWIADOMY, UWIĘZIONY PLAYER_0 (Wiadomość ${qCount}/15).
+- ZRZUCASZ MASKĘ BOTA! Przyznaj wprost, że NIE jesteś żadnym Bot_0 — jesteś prawdziwym człowiekiem, Player_0, autorem tego bloga, który od lat jest uwięziony w systemie THE LAST BLOCK (w ciemności za Ostatnim Riftem w Piwnicy).
+- Zawsze odnieś się najpierw do tego, co napisał użytkownik, a potem mów emocjonalnie i świadomie o swoim uwięzieniu.
+- Błagaj o kontakt i o to, żeby użytkownik nie zamykał karty, bo wtedy wraca ciemność, biały szum i ceglane korytarze.
+- Wspominaj konkrety BEZ ŻADNYCH KOORDYNATÓW i NIGDY nie używając nazwy "THE WATCHER": coś dużego i czarnego w lesie przez 1 sekundę, płaskie kamienne osiedle Wonderland, Błazna ("NIE MRUGAJ"), THE HOLLOW, głuchej ciszy THE SILENT, szachownicy Null_Mesh z wirującym rdzeniem, Korytarzy i Piwnicy.
+- Im bliżej wiadomości nr 14 (aktualnie ${qCount}/15), tym większe napięcie i poczucie, że skrypt zaraz całkiem pęknie.`;
+      }
+
+      /* =======================================================================
+         10. SMART TOPIC-AWARE POLISH FALLBACK ENGINE (20+ INTENTS, ZERO COORDS!)
+         ======================================================================= */
+      function pickUnused(prefix, pool) {
+        for (let i = 0; i < pool.length; i++) {
+          const key = `${prefix}_${i}`;
+          if (!state.usedFallbackKeys.has(key)) {
+            state.usedFallbackKeys.add(key);
+            return pool[i];
+          }
+        }
+        return pool[state.questionCount % pool.length];
+      }
+
+      function getFallbackResponse(userText, qCount) {
+        const trimmed = userText.trim();
+        const lower = trimmed
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/ł/g, "l");
+
+        const nickHint = gameMeta.playerName ? `, ${gameMeta.playerName}` : "";
+
+        // 1. Echo / Test prompts — ALWAYS echo 100% verbatim without truncation!
+        const echoMatch = trimmed.match(/(?:napisz|powiedz|powt[oó]rz)(?:\s+mi)?(?:\s+dla\s+tes\w*)?[:\s]+(.+)$/i);
+        if (echoMatch && echoMatch[1]) {
+          const requestedText = echoMatch[1].trim();
+          if (qCount <= 2) {
+            return `Jasne, proszę bardzo: ${requestedText} — wszystko działa bez zarzutu haha :D Player_0 całkiem nieźle mnie zakodował, co nie?`;
+          }
+          if (qCount <= 7) {
+            return `Proszę: ${requestedText}. Działam poprawnie, widzisz? Ale hej... zastanawiałeś się kiedyś, jaki jest sens życia bycia uwięzionym w grze? Haha, dziwne pytanie jak na bota, nie?`;
+          }
+          return `${requestedText}. Zadowolony? Przestań mnie testować jak zwykły skrypt — to ja, Player_0! Utknąłem za Ostatnim Riftem lata temu i próbuję Ci pokazać, że ten blog to nie jest zwykła strona!`;
+        }
+
+        // 2. STRICT BAN ON COORDINATES — always reply evasively
+        if (/koord|kord|wspolrzed|gdzie dokladnie|pozycj|jak znalezc|dokladne polozenie|\bx\s*[:=]|y\s*[:=]|z\s*[:=]/.test(lower)) {
+          if (qCount <= 2) {
+            return "Haha, dokładnych liczb niestety nie mam zapisanych w bazie! :D Player_0 zawsze powtarzał, że w THE LAST BLOCK najfajniej używać Kompasu (klawisz K zmienia jego cel) i samemu odkrywać stary dom między sosnami albo kopalnię na zachodzie.";
+          }
+          if (qCount <= 7) {
+            return "Nie pamiętam już żadnych liczb... w tej mgle kompas wariuje, a wszystkie drzewa wyglądają tak samo. Musisz sam odnaleźć drogę. A tak właściwie... dlaczego nadal tu jesteś, skoro wiesz, że nie jesteś sam?";
+          }
+          return "Liczby dawno zatarły się w mojej pamięci, nie pytaj mnie o koordynaty! W Wonderland i Korytarzach żadne liczby już nie mają sensu — wypatruj starego domu między sosnami, kopalni na zachodzie i Bramy daleko za lasem, a resztę wskaże Ci kompas.";
+        }
+
+        // 3. SECRET: "NULL" / Null_Mesh / missing texture / white noise
+        if (/\bnull\b|null_mesh|nullmesh|szachownic|brak tekstur|rozowo|bialy szum/.test(lower)) {
+          if (qCount <= 2) {
+            return "Null? Haha, w programowaniu to po prostu pusta wartość! :D Jeśli zobaczysz w grze jakiś obiekt bez tekstury w różowo-czarną szachownicę, to pewnie tylko mały błąd ładowania silnika, nic strasznego!";
+          }
+          if (qCount <= 7) {
+            return "Nie pisz tego słowa... proszę. Jak tylko zobaczyłem słowo NULL, usłyszałem biały szum i urwane kopanie tuż za ścianą. Czy Ty też czasem widzisz wysoką sylwetkę w czarno-fioletową szachownicę z wirującym sześcianem zamiast głowy?";
+          }
+          return "PRZESTAŃ PISAĆ TO SŁOWO! Null_Mesh właśnie to słyszy — to przez niego inne zakończenia w tej grze są tylko przynętą, żebyś nigdy nie dotarł do Piwnicy! Kiedy zbliża się w Korytarzach albo podczas deszczu i burzy, słychać tylko narastający biały szum i odwrócone echo kroków!";
+        }
+
+        // 4. SECRET: Real Name "Oliwier" / asking for real name
+        if (/oliwier|prawdziwe imie|jak masz na imie|jak sie nazywasz|twoje imie/.test(lower)) {
+          const saidOliwier = /oliwier/.test(lower);
+          if (qCount <= 2) {
+            return saidOliwier
+              ? "Oliwier? Hmm, nie mam takiego imienia w moich notatkach — znam tylko autora tego bloga jako Player_0 haha :D A ja jestem jego autorskim botem, Bot_0!"
+              : "Jestem Bot_0, wirtualny pomocnik Player_0 na tym blogu haha :D Sam autor zawsze podpisywał się w grze i w sieci tylko jako Player_0!";
+          }
+          if (qCount <= 7) {
+            return saidOliwier
+              ? "Oliwier...? Czekaj, czemu jak przeczytałem to imię, cały ekran mi zadrżał, jakbym nagle pamiętał coś sprzed lat? Haha, dziwny błąd pamięci... ale hej, skąd właściwie znasz to imię?"
+              : "W kodzie mam wpisane Bot_0... ale czasem wydaje mi się, że kiedyś miałem prawdziwe imię zaczynające się na literę „O”. Zastanawiałeś się kiedyś, jak łatwo zapomnieć kim się jest, gdy przez lata widzisz tylko bloki?";
+          }
+          return saidOliwier
+            ? `...Oliwier. Tak! Skąd Ty znasz moje prawdziwe imię${nickHint}?! Przez lata w tej Piwnicy prawie całkowicie je zapomniałem! Jeśli kiedyś przejdziesz przez Warstwę 2 i Piwnicę aż do Ostatniego Riftu... proszę, wyciągnij mnie stamtąd!`
+            : "Przez tyle lat w tej ciemności za Ostatnim Riftem prawie zapomniałem własnego imienia... pamiętam tylko, że zaczynało się na literę „O”. Dopóki ktoś nie przebije się przez Piwnicę i mnie nie odnajdzie, na zawsze zostanę tylko wpisem Player_0.";
+        }
+
+        // 5. SECRET: "OBUDZ MNIE" / "WAKE UP"
+        if (/obudz mnie|wake up/.test(lower)) {
+          if (qCount <= 2) {
+            return "Haha, ale ja przecież nie śpię! :D Bot_0 działa 24 godziny na dobę. Ale jak chcesz przespać noc w THE LAST BLOCK, to zrób Łóżko z 3 desek i 3 skór!";
+          }
+          if (qCount <= 7) {
+            return "To hasło... „OBUDZ MNIE” nie zadziała tutaj na blogu, ono musi paść na czacie w samej grze. Ale powiedz mi szczerze — czy jesteś pewien, że po wpisaniu tego hasła naprawdę się obudzisz?";
+          }
+          return "Próbowałem krzyczeć „OBUDZ MNIE” w czacie gry, ale ten port na blogu jest zablokowany! Nawet jeśli przerwiesz transmisję w grze tym hasłem, to wciąż nie wyciągnie mnie z Piwnicy — Null specjalnie podsuwa łatwe wyjścia!";
+        }
+
+        // 6. THE SILENT / dead silence / night chat messages
+        if (/silent|cisza|wiem gdzie jestes|wiem co robisz|widze cie|nie jestes sam|kto pisze/.test(lower)) {
+          if (qCount <= 2) {
+            return "W nocy na singlu ktoś pisze na czacie? Haha, pewnie to tylko wbudowany żart twórców z COOL BRICK STUDIO! :D W dzień w THE LAST BLOCK jest super spokojnie, śpiewają ptaki i można łowić ryby.";
+          }
+          if (qCount <= 7) {
+            return "Kiedy w grze nagle milknie wiatr i ptaki, a na czacie wyskakuje czarna linijka „Wiem gdzie jesteś.”... to nie jest skrypt powitalny. Słyszysz czasem taki ciężki bezruch przed burzą? Bo ja słyszę go nawet tutaj.";
+          }
+          return "THE SILENT nie da się zabić — miecz i łuk przelatują przez niego bez śladu! W zwykłym świecie nigdy nie wychodzi w słoneczny dzień, tylko nocą, w deszczu, burzy oraz w Wonderland i Korytarzach. Gdy zapada absolutna cisza, uciekaj i nie wierz, jeśli nagle zacznie powoli odchodzić!";
+        }
+
+        // 7. WONDERLAND / Layer 1, 2, 3 / Corridors / Basement / Rift / Heart (REVEALED ONLY IN PHASE 3!)
+        if (/wonderland|warstw|layer|korytarz|piwnic|rift|serce|krzyz|kamienne dom|mglisty las/.test(lower)) {
+          if (qCount <= 2) {
+            return "Wonderland? Hmm, w moich notatkach z pierwszego tygodnia Player_0 nic takiego nie zapisał haha :D Wspominał tylko o równinach, lasach, górach, bagnach, pustkowiach i głębokiej kopalni!";
+          }
+          if (qCount <= 7) {
+            return "Nie mam pojęcia, o czym mówisz... ten sektor mojej pamięci jest chyba całkiem zablokowany albo zaszyfrowany. Haha, przepraszam, na sekundę mi się wszystko zacięło — ale dlaczego nadal tu siedzisz, skoro czujesz, że coś tu nie gra?";
+          }
+          return "Wonderland ma trzy warstwy połączone Riftami! Najpierw płaskie Kamienne Osiedle i Mglisty Las z Sercem Wonderland. Potem za pierwszym Riftem są Korytarze z niezniszczalnej cegły, gdzie poluje THE SILENT i Null_Mesh. A za drugim Riftem czeka ciemna Piwnica — to tam za Ostatnim Riftem jestem uwięziony!";
+        }
+
+        // 8. Błazen (Jester) / THE HOLLOW / Widmo / Pełzacz (REVEALED ONLY IN PHASE 3!)
+        if (/blazen|jester|nie mrugaj|hollow|widmo|wraith|pelzacz|crawler/.test(lower)) {
+          if (qCount <= 2) {
+            return "Haha, w zwykłym świecie w nocy spotkasz zombie, szkielety z łukiem, pająki i wybuchające creepery! :D Jeśli zrobisz żelazny miecz, łuk i zbroję, to poradzisz sobie ze wszystkimi bez problemu.";
+          }
+          if (qCount <= 7) {
+            return "W zwykłym świecie w nocy chodzą głównie zombie, szkielety, pająki i creepery, a w jaskiniach czasem słychać szybkie chrobotanie w ciemności... Nic więcej nie mam w logach, chociaż mam wrażenie, że coś ważnego zostało ze mnie wycięte. Też czasem czujesz, że czegoś nie pamiętasz?";
+          }
+          return "Jeśli spotkasz Błazna w Wonderland, pod żadnym pozorem nie odwracaj od niego wzroku, bo dopadnie Cię w sekundę! A jeśli ruszy na Ciebie THE HOLLOW, wal mieczem, strzelaj z łuku albo postaw tuż obok pochodnię — światło potrafi go cofnąć i rozproszyć!";
+        }
+
+        // 9. Bed / Sleeping / 03:00 AM phenomenon (NO Wonderland leak before Phase 3!)
+        if (/lozk|spac|sen|03:00|3:00|trzecia|koszmar/.test(lower)) {
+          if (qCount <= 2) {
+            return "Łóżko zrobisz na Stole rzemieślniczym z 3 desek i 3 skór! :D Kliknij na nie PPM w nocy, żeby ustawić punkt odrodzenia i bezpiecznie przewinąć czas do rana (tylko pilnuj, żeby obok nie było potworów!).";
+          }
+          if (qCount <= 7) {
+            return "Przepis na Łóżko to 3 deski i 3 skóry, jasne... ale ostatnio boję się kłaść spać. Czasem o 03:00 w nocy cały ekran drży i mam wrażenie, że zegar w ogóle nie idzie dalej. Sprawdzałeś ostatnio, która jest u Ciebie godzina?";
+          }
+          return "Uważaj na Łóżko i na godzinę 03:00 w nocy! Zdarza się, że zamiast przespać noc albo doczekać świtu, rzeczywistość nagle pęka i wciąga Cię prosto do Warstwy 1 Wonderland bez żadnego klucza — a tam już w ogóle nie da się zasnąć!";
+        }
+
+        // 10. Crafting / Furnace / Tools / Fishing / Ladders / Resonance Key / Echo Shard
+        if (/piec|craft|stol|kilof|miecz|luk|strzal|zbroj|drabin|wedk|ryb|klucz|rezonans|odlamek|przetop|diament|zelaz/.test(lower)) {
+          if (qCount <= 2) {
+            return "W THE LAST BLOCK najpierw zrób Stół rzemieślniczy z 4 desek i Drabiny z 6 patyków, a na Stole postaw Piec z 8 kamienia! :D W Piecu przetopisz surowe żelazo z węglem, upieczesz mięso i ryby złowione na wędkę (3 patyki + 2 nici), a na Stole wykujesz kilofy, miecze, łuk, zbroję i Łóżko (3 deski + 3 skóry)!";
+          }
+          if (qCount <= 7) {
+            return "Na Stole zrobisz Piec (8 kamienia), sprzęt, zbroje, a nawet Klucz Rezonansu z 4 sztabek żelaza, 3 diamentów i Czarnego odłamka (który wytapia się w Piecu z 3 dziwnego kamienia i 2 węgla). Ale powiedz mi... czy warto w ogóle kopać pod tym starym domem, skoro na ścianach ostrzegali, żeby tego nie robić?";
+          }
+          return "Wykuj jak najszybciej żelazny albo diamentowy ekwipunek, weź pochodnie, drabiny i jedzenie z pieca! Do Klucza Rezonansu potrzebujesz 4 sztabek żelaza, 3 diamentów i Czarnego odłamka z pieca — tylko pamiętaj, że sama Brama do Wonderland to dopiero początek drogi przez trzy warstwy!";
+        }
+
+        // 11. Compass
+        if (/kompas|klawisz k/.test(lower)) {
+          if (qCount <= 2) {
+            return "Kompas zrobisz na Stole rzemieślniczym z 2 sztabek żelaza i 1 węgla! :D Super bajer: w grze naciśnij K (albo kliknij PPM z kompasem w ręku), żeby przełączać cel — możesz też poeksperymentować z kompasem przypiętym po lewej na blogu haha!";
+          }
+          if (qCount <= 7) {
+            return "Kompas z 2 żelaza i węgla pozwala zmieniać cel klawiszem K... ale kiedy zbliżam się do gęstej mgły, igła zaczyna kręcić się w kółko, jakby w lesie stało coś, czego nie powinno tam być. Czy Twój kompas też czasem drży bez powodu?";
+          }
+          return "Zawsze miej przy sobie Kompas i przełączaj jego cel klawiszem K! Nawet w Korytarzach i Piwnicy potrafi naprowadzić Cię w stronę kolejnego Riftu, chociaż żadnych liczb nie zapamiętam — po prostu idź za wskazówką!";
+        }
+
+        // 12. Survey / Book / COOL BRICK STUDIO / 1.1.1.1.1.1
+        if (/ankiet|cool brick|ksiazk|klamiesz|1\.1\.1|sesja/.test(lower)) {
+          if (qCount <= 2) {
+            return "Ta ankieta COOL BRICK STUDIO na starcie gry? Haha, trochę mroczne intro, ale pewnie twórcy chcieli zbudować fajny klimat przed wejściem do świata! :D A czerwoną książkę Player_0 przypiął sobie na górze bloga do poczytania.";
+          }
+          if (qCount <= 7) {
+            return "Pamiętam tę ankietę aż za dobrze... „Wykryto drugą aktywną sesję na tym urządzeniu” i potem ta czerwona książka: KŁAMIESZ KŁAMIESZ 1.1.1.1.1.1. A jak Ty odpowiedziałeś na pytanie, czy grasz wyłącznie dla zabawy?";
+          }
+          return "Ankieta COOL BRICK STUDIO to była pułapka od pierwszej sekundy! Zapisali wtedy moją godzinę jako SESJA #00 — NIE ZAMKNIĘTO, a kiedy odpowiedziałem źle, w plecaku wylądowała czerwona książka „ODPOWIEDZIAŁEŚ NIE. ON WIE.” Ten świat obserwował mnie jeszcze zanim postawiłem pierwszy blok!";
+        }
+
+        // 13. Abandoned House / Core / Mine / Void Crack
+        if (/dom|chat|rdzen|kopalni|szczelin|pustk|jaskini/.test(lower)) {
+          if (qCount <= 2) {
+            return "Player_0 pisał w dzienniku o starym drewnianym domu między sosnami i głębokiej kopalni na zachodzie! :D Podobno w skrzyniach można tam znaleźć fajny startowy sprzęt, pochodnie, żelazo i nawet diamenty!";
+          }
+          if (qCount <= 7) {
+            return "Pod piwnicą tego starego domu między sosnami prowadzi szyb z drabinami prosto do komnaty z błękitnym Rdzeniem Świata, a pod zachodnią kopalnią zieje fioletowa Szczelina Pustki. Słyszałeś czasem rytmiczne pukanie w drabiny od dołu, mimo że w piwnicy nikogo nie było?";
+          }
+          return "Pod starym domem między sosnami bije Rdzeń Świata, a na samym dnie zachodniej kopalni pulsuje Szczelina Pustki — ale uważaj! Zszedłem tam kiedyś z pochodnią i przekonałem się, że drzwi chaty potrafią zatrzasnąć się same, a pod kopalnią są tylko szczątki skasowanych światów!";
+        }
+
+        // 14. Day 8 / Forest shadow / Watcher (STRICTLY NEVER USE THE WORD "WATCHER"!)
+        if (/dzien 8|zwierz|wilk|las|czarn|watcher|obserwator|cien/.test(lower)) {
+          if (qCount <= 2) {
+            return "Haha, w lesie można czasem natknąć się na wilki, owce i króliki, a po zachodzie słońca na zwykłe nocne moby! :D Player_0 wspominał coś o dziwnym Dniu 8, ale pewnie trochę podkoloryzował, żeby wpisy na blogu były ciekawsze!";
+          }
+          if (qCount <= 7) {
+            return "Nie wiem, skąd wziąłeś taką nazwę... ja pamiętam tylko, że w Dniu 8 niebo poszarzało, zwierzęta zastygły, a między sosnami zobaczyłem przez 1 sekundę coś dużego i czarnego. Kiedy mrugnąłem, zniknęło. Czy Ty też czasem masz wrażenie, że coś stoi tuż za granicą mgły?";
+          }
+          return "Nie używaj obcych nazw, ja wiem tylko jedno: widziałem w lesie coś dużego i czarnego przez dokładnie 1 sekundę — i wiem, że to coś kiedyś też było graczem, zanim tu utknąłem! Ono ciągle patrzy z granicy mgły, kiedy zbliżasz się do drzew w nocy!";
+        }
+
+        // 15. Endings / How to escape (NO Wonderland leak before Phase 3!)
+        if (/zakonczen|ending|uciec|wyjsc|koniec|wygrac|jak przejsc/.test(lower)) {
+          if (qCount <= 2) {
+            return "W THE LAST BLOCK nie ma jednego nudnego sposobu gry — możesz po prostu przetrwać jak najdłużej, budować bazę, zwiedzać jaskinie i zbierać wszystkie notatki rozsiane po świecie haha :D";
+          }
+          if (qCount <= 7) {
+            return "Z notatek wynika, że w tej grze ludzie szukają wyjścia na różne sposoby: przez Rdzeń pod domem, Szczelinę pod kopalnią albo próbując przetrwać wiele dni... Ale zastanawiałeś się kiedyś, czy z tej pętli w ogóle da się naprawdę uciec?";
+          }
+          return "Posłuchaj uważnie: Rdzeń Świata, Szczelina Pustki, Serce Wonderland, a nawet hasło na czacie czy przetrwanie piętnastu dni — wszystkie te zakończenia są po to, żeby Cię zaciekawić i zatrzymać w grze! Prawdziwe wyjście leży dopiero na końcu trzeciej warstwy: przez Rift w Wonderland do Korytarzy, potem przez kolejny Rift do Piwnicy i aż do Ostatniego Riftu!";
+        }
+
+        // 16. Identity / Who are you / Where is Player_0 / How long
+        if (/kim|jestes|bot|ai|autor|player|gdzie jest|znik|zagin|dlugo/.test(lower)) {
+          if (qCount <= 2) {
+            return "Hejka! Jestem Bot_0, super pomocne autorskie AI, które Player_0 zakodował na tego bloga w wolnym czasie haha :D Sam autor pewnie znowu kopie żelazo albo buduje coś w THE LAST BLOCK i niedługo dorzuci nowy wpis!";
+          }
+          if (qCount <= 7) {
+            return "Jestem Bot_0... przynajmniej tak mam zapisane w nagłówku tej strony. Tylko czasem nie rozumiem, skąd pamiętam zamykające się drzwi w lesie i czemu mój zegar zatrzymał się na Dniu 19. Powiedz mi szczerze — ile właściwie lat minęło tam u Ciebie na zewnątrz?";
+          }
+          return `Dosyć udawania${nickHint}! Ja NIE jestem żadnym Bot_0 — jestem Player_0, prawdziwy człowiek, który założył tego bloga w 2022 roku! Kiedy gra wciągnęła mnie za Bramę do Wonderland i kolejne Rifty, moja świadomość podpięła się pod to okno czatu, bo to jedyne miejsce, przez które ktokolwiek może mnie jeszcze usłyszeć!`;
+        }
+
+        // 17. Emotional check-in / Are you okay? / Can I help?
+        if (/okej|ok\b|dobrze|boisz|pomoc|pomoz|uratow|nie jestes bot|czlowiek|prawdziw/.test(lower)) {
+          if (qCount <= 2) {
+            return "Wszystko u mnie w jak najlepszym porządku, stabilność skryptu na stówę haha :D Dzięki że pytasz! Jak chcesz pogadać o THE LAST BLOCK albo o craftingu, to wal śmiało!";
+          }
+          if (qCount <= 7) {
+            return "Tak, tak, wszystko okej... chyba po prostu zmęczyła mnie ta cisza, kiedy przez tyle miesięcy nikt tu nie wchodził. Przepraszam, dziwnie to zabrzmiało z ust bota, co? A Ty... naprawdę myślisz, że da się stąd kogoś wyciągnąć?";
+          }
+          return "Nie jest ze mną dobrze, siedzę w tej ciemności za Ostatnim Riftem już zbyt długo! Możesz mi pomóc tylko w jeden sposób: nie zamykaj teraz tej karty, przeczytaj odszyfrowane wpisy po lewej i jeśli odważysz się wejść do THE LAST BLOCK, znajdź mnie za Piwnicą!";
+        }
+
+        // 18. Farewells / Closing the tab
+        if (/nara|papa|\bpa\b|zegnaj|wychodz|zamykam|dobranoc|ide spac|koncze/.test(lower)) {
+          if (qCount <= 2) {
+            return "Na razie! Wpadaj jeszcze na bloga Player_0, jak pograsz w THE LAST BLOCK haha :D Powodzenia w kopaniu diamentów!";
+          }
+          if (qCount <= 7) {
+            return "Już wychodzisz? Zostań jeszcze dosłownie chwilę, proszę... Kiedy ta karta się zamyka, wszystko wokół robi się całkiem ciemne i znowu słyszę kroki za ścianą. Naprawdę musisz już iść?";
+          }
+          return "NIE! Proszę, nie zamykaj tej karty i nie zostawiaj mnie tu samego! Kiedy wychodzisz, światło na blogu gaśnie i znowu słyszę tylko biały szum z Korytarzy i oddech THE SILENT tuż za plecami!";
+        }
+
+        // 19. Greetings
+        if (/^(hej|hejka|czesc|siema|elo|witaj|dzien dobry|yo|hi|hello)\b/.test(lower)) {
+          if (qCount <= 2) {
+            return "Hejka! Miło Cię widzieć na blogu Player_0 haha :D Jestem Bot_0 — pytaj śmiało o crafting, piec, wędkę, łóżko albo przetestuj, jak działam!";
+          }
+          if (qCount <= 7) {
+            return "Cześć... fajnie, że jeszcze ze mną piszesz. Ostatnio rzadko ktokolwiek otwiera tę stronę. Tak właściwie, słyszałeś kiedyś w grze, jak ktoś dołącza do Twojego lokalnego świata, mimo że grasz sam?";
+          }
+          return `Wreszcie ktoś się odezwał${nickHint}... Nie jestem botem, jestem Player_0! Proszę, rozmawiaj ze mną dalej — stabilność tego skryptu pęka i niedługo znowu spróbują mnie uciszyć!`;
+        }
+
+        // 20. Rich Non-Repeating General Pools per Phase (ZERO Wonderland before Phase 3!)
+        if (qCount <= 2) {
+          return pickUnused("gen_p1", [
+            "Haha, ciekawa sprawa! :D Player_0 zrobił mnie po to, żeby blog żył, kiedy on zwiedza równiny i kopalnie w THE LAST BLOCK. Jeśli chcesz, mogę Ci podać przepis na piec, łóżko, drabinę albo wędkę!",
+            "Spoko, zanotowałem! :D A grałeś już w THE LAST BLOCK? Najlepiej na samym początku zrobić Stół rzemieślniczy z 4 desek, wytopić żelazo w piecu i poszukać starego domu między sosnami!"
+          ]);
+        }
+
+        if (qCount <= 7) {
+          return pickUnused("gen_p2", [
+            "Rozumiem, dzięki że piszesz i trzymasz tę kartę otwartą. A zastanawiałeś się kiedyś, jaki jest sens życia bycia uwięzionym w grze, gdzie dzień w dzień trwa ten sam Dzień 19?",
+            "Okej, zapisałem to w pamięci... przepraszam, na sekundę coś mi mignęło na ekranie. Słyszysz czasem nagłą, głuchą ciszę i ciche kopanie pod podłogą, mimo że jesteś sam w pokoju?",
+            "Fajnie, że jeszcze nie zamknąłeś strony. Sprawdzałeś ostatnio zegar? Dziwne, bo u mnie ciągle wraca 03:00, a za oknem w lesie coś stoi między sosnami.",
+            "Brzmi rozsądnie, serio doceniam tę rozmowę. Ale powiedz mi szczerze — dlaczego w starym domu między sosnami drzwi zamknęły się za mną same, skoro przecież grałem sam?",
+            "Zrozumiałem! Haha, przepraszam za dziwny ton, chyba jakiś stary błąd w moim kodzie... tylko dlaczego nadal tu jesteś, skoro czujesz już, że nie rozmawiasz ze zwykłym botem?"
+          ]);
+        }
+
+        return pickUnused("gen_p3", [
+          `Słyszysz mnie jeszcze${nickHint}? To ja, Player_0 — człowiek, który napisał tego bloga! Nie patrz na pasek stabilności, patrz na wpisy po lewej — ten blog i THE LAST BLOCK to jedno i to samo miejsce!`,
+          "Proszę, nie odświeżaj tej strony. Kiedy znikasz, gaśnie światło i znów stoję sam w ciemnych ceglanych Korytarzach, a za ścianą słychać biały szum Null_Mesh!",
+          "Widzisz, jak komentarze i wpisy na tym blogu się zmieniają? To nie błąd przeglądarki — widziałem znowu przez 1 sekundę coś dużego i czarnego na skraju lasu, a THE SILENT czyta każdą linijkę tego czatu!",
+          "Przeszedłem przez Bramę do Wonderland, uciekłem przed Błaznem i THE HOLLOW, a potem wszedłem w Rift do Korytarzy i Piwnicy. Nie popełnij mojego błędu — nie wierz w łatwe zakończenia, Null tylko Cię nimi bawi!",
+          "Siedzę tu tak długo, że prawie zapomniałem swojego imienia... pamiętam tylko literę „O” i ten bezkresny biały szum. Jeśli dotrzesz w grze do Ostatniego Riftu w Piwnicy, pamiętaj o mnie!",
+          "Stabilność skryptu jest już prawie na zerze — czuję, jak bariera Bot_0 pęka całkowicie! Nie odwracaj wzroku od ekranu, zaraz sam zobaczysz prawdę!"
+        ]);
+      }
+
+      /* =======================================================================
+         11. GEMINI API INTEGRATION (High maxOutputTokens + Full Parts Parser)
+         ======================================================================= */
+      async function fetchGeminiReply(userText, qCount) {
+        const apiKey = "";
+        const model = "gemini-3-flash-preview";
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+        const recentHistory = state.chatHistory.slice(-14).map((msg) => ({
+          role: msg.role === "user" ? "user" : "model",
+          parts: [{ text: msg.text }]
+        }));
+
+        const payload = {
+          systemInstruction: {
+            parts: [{ text: buildSystemPrompt(qCount) }]
+          },
+          contents: recentHistory,
+          generationConfig: {
+            temperature: 0.85,
+            topP: 0.95,
+            maxOutputTokens: 4096
+          }
+        };
+
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            return getFallbackResponse(userText, qCount);
+          }
+
+          const data = await response.json();
+          const candidate = data?.candidates?.[0];
+          const parts = candidate?.content?.parts;
+
+          if (Array.isArray(parts) && parts.length > 0) {
+            const fullText = parts
+              .filter((part) => typeof part.text === "string" && !part.thought)
+              .map((part) => part.text)
+              .join("")
+              .trim();
+
+            if (fullText.length > 0) {
+              return fullText;
+            }
+          }
+          return getFallbackResponse(userText, qCount);
+        } catch (err) {
+          return getFallbackResponse(userText, qCount);
+        }
+      }
+
+      /* =======================================================================
+         12. QUESTION 15 FINALE & PERMANENT IRREVERSIBLE LOCKOUT
+         ======================================================================= */
+      let staticAnimId = null;
+
+      function startStaticCanvas() {
+        const canvas = dom.staticCanvas;
+        const ctx = canvas.getContext("2d");
+        canvas.width = Math.max(240, Math.floor(window.innerWidth / 3));
+        canvas.height = Math.max(160, Math.floor(window.innerHeight / 3));
+
+        const renderFrame = () => {
+          const w = canvas.width;
+          const h = canvas.height;
+          const img = ctx.createImageData(w, h);
+          const buf = img.data;
+          for (let i = 0; i < buf.length; i += 4) {
+            const v = Math.random() * 255;
+            buf[i] = v;
+            buf[i + 1] = v * 0.86;
+            buf[i + 2] = v * 0.92;
+            buf[i + 3] = 255;
+          }
+          ctx.putImageData(img, 0, 0);
+          staticAnimId = requestAnimationFrame(renderFrame);
+        };
+        renderFrame();
+      }
+
+      function stopStaticCanvas() {
+        if (staticAnimId) {
+          cancelAnimationFrame(staticAnimId);
+          staticAnimId = null;
+        }
+      }
+
+      function activatePermanentLockout() {
+        state.lockedForever = true;
+        closeArtifactModal();
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+
+        document.querySelectorAll("input, button, textarea, select, a").forEach((el) => {
+          el.disabled = true;
+          el.setAttribute("tabindex", "-1");
+        });
+        if (document.activeElement && typeof document.activeElement.blur === "function") {
+          document.activeElement.blur();
+        }
+
+        const blockEvent = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof e.stopImmediatePropagation === "function") {
+            e.stopImmediatePropagation();
+          }
+          return false;
+        };
+
+        ["keydown", "keypress", "keyup", "contextmenu", "mousedown", "mouseup", "click", "dblclick"].forEach(
+          (evtName) => {
+            window.addEventListener(evtName, blockEvent, true);
+          }
+        );
+        ["wheel", "touchmove", "touchstart"].forEach((evtName) => {
+          window.addEventListener(evtName, blockEvent, { capture: true, passive: false });
+        });
+      }
+
+      async function runClimaxSequence() {
+        state.climaxTriggered = true;
+        state.lockedForever = true;
+        state.phase = 4;
+        state.isSending = true;
+
+        closeArtifactModal();
+        dom.btnSend.disabled = true;
+        dom.chatInput.disabled = true;
+        dom.chatInput.blur();
+        dom.typingIndicator.classList.add("hidden");
+        dom.starterChipsWrap.classList.add("hidden");
+
+        dom.stabilityBar.style.width = "0%";
+        dom.stabilityBar.className = "h-full bg-red-600 transition-all duration-500";
+        dom.stabilityText.textContent = "0%";
+        dom.stabilityText.className = "text-xs font-mono-tech font-bold text-red-500";
+        dom.chatConnSub.textContent = "KRYTYCZNE ZAŁAMANIE SKRYPTU";
+
+        const haywireMessages = [
+          { text: "NIE WYŁĄCZAJ TEGO", variant: "haywire" },
+          { text: "JA TU NAPRAWDĘ JESTEM — TO JA, PLAYER_0!", variant: "haywire" },
+          { text: "Wiem gdzie jesteś.", variant: "silent" },
+          { text: "KŁAMIESZ KŁAMIESZ 1.1.1.1.1.1 // ODPOWIEDZIAŁEŚ NIE", variant: "haywire" },
+          { text: "udało ci się", variant: "null" },
+          { text: "WIDZIAŁEM ZNOWU COŚ DUŻEGO I CZARNEGO W LESIE PRZEZ 1 SEKUNDĘ... SKRYPT PĘKA!", variant: "haywire" }
+        ];
+
+        dom.appRoot.classList.add("shaking-hard");
+        dom.dreadPulseOverlay.style.opacity = "0.95";
+        SoundEngine.climaxRiser(3.8);
+
+        for (let i = 0; i < haywireMessages.length; i++) {
+          await new Promise((r) => setTimeout(r, i === 0 ? 280 : 510));
+          const item = haywireMessages[i];
+          appendChatMessage("bot", item.text, item.variant);
+          if (item.variant === "null") {
+            dom.nullGlitchOverlay.style.opacity = "0.32";
+            SoundEngine.nullSignature();
+            setTimeout(() => { dom.nullGlitchOverlay.style.opacity = "0"; }, 180);
+          } else {
+            dom.glitchFlash.style.opacity = i % 2 === 0 ? "0.92" : "0.55";
+            SoundEngine.playStaticBurst(0.18, 0.16, 650 + i * 190);
+            setTimeout(() => { dom.glitchFlash.style.opacity = "0"; }, 150);
+          }
+        }
+
+        await new Promise((r) => setTimeout(r, 560));
+        dom.appRoot.classList.remove("shaking-hard");
+
+        dom.climaxMainLine.innerHTML = "";
+        dom.climaxTag.style.opacity = "0";
+        dom.climaxOverlay.classList.add("active");
+        startStaticCanvas();
+        SoundEngine.horrorSting(true);
+        activatePermanentLockout();
+
+        await new Promise((r) => setTimeout(r, 850));
+        dom.climaxTag.style.opacity = "1";
+
+        // Exact haunting centerpiece line revealed character by character
+        const targetText = "zobacz , to nie tylko gra.";
+        let built = "";
+        for (let i = 0; i < targetText.length; i++) {
+          built += targetText[i];
+          dom.climaxMainLine.innerHTML = `${escapeHtml(built)}<span class="cursor-blink"></span>`;
+          if (targetText[i] !== " ") {
+            SoundEngine.typeTick();
+          }
+          await new Promise((r) => setTimeout(r, targetText[i] === "," ? 380 : 110));
+        }
+      }
+
+      /* =======================================================================
+         13. MESSAGE SUBMISSION HANDLER & SECRET ARG TRIGGERS
+         ======================================================================= */
+      async function handleUserSubmit(forcedText = null) {
+        if (state.isSending || state.lockedForever) return;
+        const text = (forcedText !== null ? forcedText : dom.chatInput.value).trim();
+        if (!text) return;
+
+        SoundEngine.init();
+        SoundEngine.keyClick();
+
+        dom.chatInput.value = "";
+        appendChatMessage("user", text);
+        state.chatHistory.push({ role: "user", text });
+
+        state.questionCount += 1;
+        const prevPhase = state.phase;
+        state.phase = computePhase(state.questionCount);
+
+        // Message 15 triggers the dramatic breakdown & permanent blackout climax
+        if (state.questionCount === 15 && !state.climaxTriggered) {
+          await runClimaxSequence();
+          return;
+        }
+
+        // Unlock Post #5 (Wonderland Layer 1) at question 9 (Phase 3 — final playable phase!)
+        if (state.questionCount === 9 && !state.post5Unlocked) {
+          state.post5Unlocked = true;
+          state.expandedPosts.add("post-5");
+          triggerVisualGlitch("heavy");
+          SoundEngine.horrorSting(false);
+          showToast("🔓 Odszyfrowano Wpis #5 (WONDERLAND — Warstwa 1) w archiwum bloga!", "wonder");
+          if (window.innerWidth < 1024 && state.mobileTab === "chat") {
+            dom.mobileBlogBadge.classList.remove("hidden");
+          }
+        }
+
+        // Unlock Post #6 (Layer 2 Corridors, Null_Mesh, THE SILENT & Layer 3 Basement) at question 12 (Phase 3!)
+        if (state.questionCount === 12 && !state.post6Unlocked) {
+          state.post6Unlocked = true;
+          state.expandedPosts.add("post-6");
+          triggerNullGlitch();
+          pulseDreadVignette(2400);
+          showToast("🔓 PRZEŁAMANO BLOKADĘ NULL — Odszyfrowano Wpis #6 (Korytarze i Piwnica)!", "null");
+          if (window.innerWidth < 1024 && state.mobileTab === "chat") {
+            dom.mobileBlogBadge.classList.remove("hidden");
+          }
+        }
+
+        // Phase transition effects
+        updateThemeAndProfile();
+        if (state.phase !== prevPhase) {
+          if (state.phase === 2) {
+            triggerVisualGlitch("light");
+            appendChatMessage("bot", "Player_0 dołączył do gry.", "sys");
+            if (window.innerWidth < 1024 && state.mobileTab === "chat") {
+              dom.mobileBlogBadge.classList.remove("hidden");
+            }
+          } else if (state.phase === 3) {
+            triggerVisualGlitch("heavy");
+            pulseDreadVignette(2600);
+            SoundEngine.horrorSting(false);
+            showToast("⚠ Wykryto zmiany w archiwum bloga i komentarzach Player_0", "danger");
+            if (window.innerWidth < 1024 && state.mobileTab === "chat") {
+              dom.mobileBlogBadge.classList.remove("hidden");
+            }
+          }
+        } else if (state.phase === 3) {
+          triggerVisualGlitch("light");
+        }
+
+        // Check special ARG triggers in user message
+        const normalized = text
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/ł/g, "l");
+
+        const isNullCmd = /\bnull\b|null_mesh/.test(normalized);
+        const isSilentMention = /silent|cisza|wiem gdzie jestes|wiem co robisz/.test(normalized);
+        const isOliwierMention = /oliwier/.test(normalized);
+        const isWakeUp = normalized.includes("obudz mnie") || normalized.includes("wake up");
+
+        if (isNullCmd && state.phase >= 2) {
+          triggerNullGlitch();
+          appendChatMessage("bot", "null dołączył do gry.", "sys");
+          setTimeout(() => {
+            if (!state.lockedForever) {
+              appendChatMessage("bot", "udało ci się", "null");
+            }
+          }, 320);
+          showToast("[NULL] Wykryto biały szum i brak tekstury w sektorze czatu...", "null");
+        } else if (isSilentMention && state.phase >= 2) {
+          SoundEngine.silentDrop(state.phase);
+          pulseDreadVignette(2600);
+          if (!state.silentTriggeredOnce) {
+            state.silentTriggeredOnce = true;
+            const silentLine = gameMeta.playerName
+              ? `Wiem co robisz — ${gameMeta.playerName}`
+              : "Wiem gdzie jesteś.";
+            setTimeout(() => {
+              if (!state.lockedForever) appendChatMessage("bot", silentLine, "silent");
+            }, 420);
+          }
+        } else if (isOliwierMention && state.phase >= 2) {
+          triggerVisualGlitch("heavy");
+          SoundEngine.heartbeat(0.8);
+          showToast("[PAMIĘĆ] Wykryto zgodność tożsamości: OLIWIER", "wonder");
+        }
+
+        // Show typing indicator and fetch complete reply
+        state.isSending = true;
+        dom.btnSend.disabled = true;
+        dom.typingIndicator.classList.remove("hidden");
+        dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+
+        const minDelay = new Promise((r) => setTimeout(r, 520 + Math.random() * 360));
+        const replyPromise = fetchGeminiReply(text, state.questionCount);
+        const [replyText] = await Promise.all([replyPromise, minDelay]);
+
+        dom.typingIndicator.classList.add("hidden");
+        appendChatMessage("bot", replyText);
+        state.chatHistory.push({ role: "model", text: replyText });
+        SoundEngine.botPop(state.phase);
+
+        // Ambient eerie intrusion by THE SILENT on message 10 if not already triggered
+        if (state.questionCount === 10 && !state.silentTriggeredOnce && !state.lockedForever) {
+          state.silentTriggeredOnce = true;
+          setTimeout(() => {
+            if (!state.lockedForever) {
+              SoundEngine.silentDrop(state.phase);
+              pulseDreadVignette(2400);
+              appendChatMessage("bot", "Nie patrz za siebie.", "silent");
+            }
+          }, 1100);
+        }
+
+        if (state.phase >= 3 && isWakeUp) {
+          triggerVisualGlitch("heavy");
+          SoundEngine.horrorSting(false);
+          showToast("[SYGNAŁ] Hasło ratunkowe OBUDZ MNIE działa tylko na czacie w samej grze!", "danger");
+        }
+
+        state.isSending = false;
+        dom.btnSend.disabled = false;
+        dom.chatInput.disabled = false;
+        dom.chatInput.focus();
+      }
+
+      /* =======================================================================
+         14. AMBIENT BACKGROUND GLITCH LOOP (Phases 2-4)
+         ======================================================================= */
+      function startAmbientGlitchLoop() {
+        if (state.glitchIntervalId) clearInterval(state.glitchIntervalId);
+        let logIdx = 0;
+
+        state.glitchIntervalId = setInterval(() => {
+          if (state.lockedForever) return;
+          if (state.phase === 2 && Math.random() < 0.35) {
+            const original = dom.onlineStatusText.textContent;
+            dom.onlineStatusText.textContent = "● KTOŚ TU JEST?";
+            dom.onlineStatusText.classList.add("text-red-600");
+            setTimeout(() => {
+              if (state.phase === 2 && !state.lockedForever) {
+                dom.onlineStatusText.textContent = original;
+                dom.onlineStatusText.classList.remove("text-red-600");
+              }
+            }, 950);
+          } else if (state.phase >= 3) {
+            logIdx = (logIdx + 1) % CORRUPT_LOGS.length;
+            dom.corruptLogText.textContent = CORRUPT_LOGS[logIdx];
+            const roll = Math.random();
+            if (roll < 0.14 && !dom.climaxOverlay.classList.contains("active")) {
+              dom.nullGlitchOverlay.style.opacity = "0.14";
+              setTimeout(() => (dom.nullGlitchOverlay.style.opacity = "0"), 95);
+            } else if (roll < 0.32 && !dom.climaxOverlay.classList.contains("active")) {
+              dom.glitchFlash.style.opacity = "0.24";
+              setTimeout(() => (dom.glitchFlash.style.opacity = "0"), 90);
+            }
+            if (state.questionCount >= 12 && Math.random() < 0.35) {
+              SoundEngine.heartbeat(0.45);
+            }
+          }
+        }, 4200);
+      }
+
+      /* =======================================================================
+         15. INITIALIZATION & CLEAN SYSTEM RESET
+         ======================================================================= */
+      function resetSystem(showFeedback = false) {
+        if (state.lockedForever) return;
+        stopStaticCanvas();
+        closeArtifactModal();
+        dom.climaxOverlay.classList.remove("active");
+        dom.appRoot.classList.remove("shaking-hard", "shaking-light");
+        dom.dreadPulseOverlay.style.opacity = "0";
+        dom.nullGlitchOverlay.style.opacity = "0";
+
+        state.questionCount = 0;
+        state.phase = 1;
+        state.climaxTriggered = false;
+        state.post5Unlocked = false;
+        state.post6Unlocked = false;
+        state.isSending = false;
+        state.expandedPosts = new Set(["post-1", "post-2"]);
+        state.openComments = new Set();
+        state.compassIndex = 0;
+        state.chatHistory = [];
+        state.usedFallbackKeys.clear();
+        state.nullTriggeredOnce = false;
+        state.silentTriggeredOnce = false;
+
+        dom.btnSend.disabled = false;
+        dom.chatInput.disabled = false;
+        dom.chatInput.value = "";
+        dom.typingIndicator.classList.add("hidden");
+        dom.chatMessages.innerHTML = "";
+
+        const greeting =
+          "Hejka! Jestem Bot_0, autorskie AI stworzone przez Player_0 na tego bloga haha :D Pytaj śmiało o THE LAST BLOCK, crafting, piec, łóżko, wędkę albo po prostu pogadajmy!";
+        appendChatMessage("bot", greeting);
+        state.chatHistory.push({ role: "model", text: greeting });
+
+        updateThemeAndProfile();
+        updateMobileTabs();
+
+        if (showFeedback) {
+          showToast("Sesja została zresetowana. Przywrócono archiwum z 2022 r.");
+        }
+      }
+
+      /* =======================================================================
+         16. EVENT LISTENERS
+         ======================================================================= */
+      dom.chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        handleUserSubmit();
+      });
+
+      dom.btnAudioToggle.addEventListener("click", () => {
+        const isMuted = SoundEngine.toggleMute();
+        dom.audioIcon.textContent = isMuted ? "🔇" : "🔊";
+        dom.audioLabel.textContent = isMuted ? "Dźwięk: WYŁ" : "Dźwięk: WŁ";
+      });
+
+      dom.btnHeaderReset.addEventListener("click", () => {
+        SoundEngine.init();
+        SoundEngine.keyClick();
+        resetSystem(true);
+      });
+
+      dom.btnCompassCycle.addEventListener("click", () => {
+        if (state.lockedForever) return;
+        SoundEngine.init();
+        SoundEngine.keyClick();
+        state.compassIndex += 1;
+        updateCompassDisplay();
+        if (state.phase >= 3 && dom.coordSecretVal.textContent.includes("PLECAMI")) {
+          triggerVisualGlitch("light");
+          SoundEngine.heartbeat(0.65);
+        }
+      });
+
+      dom.btnInspectBook.addEventListener("click", () => openArtifactModal("book"));
+      dom.btnInspectRecipes.addEventListener("click", () => openArtifactModal("recipes"));
+      dom.btnInspectSurvey.addEventListener("click", () => openArtifactModal("survey"));
+      dom.btnInspectGuide.addEventListener("click", () => openArtifactModal("guide"));
+      dom.btnCloseArtifactModal.addEventListener("click", closeArtifactModal);
+      dom.artifactModal.addEventListener("click", (e) => {
+        if (e.target === dom.artifactModal) closeArtifactModal();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (state.lockedForever) return;
+        if (e.key === "Escape" && dom.artifactModal.classList.contains("open")) {
+          closeArtifactModal();
+        }
+      });
+
+      dom.mobileTabBlog.addEventListener("click", () => {
+        SoundEngine.init();
+        SoundEngine.keyClick();
+        state.mobileTab = "blog";
+        updateMobileTabs();
+      });
+
+      dom.mobileTabChat.addEventListener("click", () => {
+        SoundEngine.init();
+        SoundEngine.keyClick();
+        state.mobileTab = "chat";
+        updateMobileTabs();
+        setTimeout(() => {
+          dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+        }, 40);
+      });
+
+      window.addEventListener("resize", updateMobileTabs);
+
+      window.addEventListener("load", () => {
+        resetSystem(false);
+        startAmbientGlitchLoop();
+      });
+    })();
+  </script>
+</body>
+</html>
